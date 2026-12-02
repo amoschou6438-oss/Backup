@@ -4,7 +4,7 @@
 <script>
 // ── 排程品項顯示順序（回報文字、每日摘要共用）──
 // G腿／粽子／油飯／水餃 → 三角圓 → 醬料類、炒菇、炒香菇絲 → 餛飩料 → 粉類 → 餛飩／麻油猴菇／補湯
-window._SCHED_PROD_ORDER = ['gleg','gleg_spicy','zongzi_d','zongzi_c','oily_rice','monkey_rice',
+window._SCHED_PROD_ORDER = ['gleg','gleg_spicy','gleg_steak','zongzi_d','zongzi_c','oily_rice','monkey_rice',
   'dumplings_xc','dumplings_hq','dumplings_hq_fill',
   'triangle','fry_triangle','fry_triangle_fill',
   'minced','minced_chili','white_sauce','red_sauce','green_sauce','mushroom_sauce','black_pepper_sauce','rice_sauce','sesame_ginger','fried_mushr','mushr_shred',
@@ -14,6 +14,17 @@ window._SCHED_PROD_ORDER = ['gleg','gleg_spicy','zongzi_d','zongzi_c','oily_rice
 window.schedProdRank = function(prod) {
   var i = window._SCHED_PROD_ORDER.indexOf(prod);
   return i < 0 ? window._SCHED_PROD_ORDER.indexOf('dump_powder') + 0.5 : i; // 未列名品項：粉類之後、最後一組之前
+};
+// 猴菇用量：煮好猴菇總量 扣除「炒好的荷葉猴菇（斤）」庫存後，再換算未處理猴菇需求（斤）
+window.monkeyCookedStock = function() {
+  var el = document.getElementById('nw_inv_monkeyCooked');
+  return el ? (parseFloat(el.value) || 0) : 0;
+};
+window.monkeyNeed = function(pans) {
+  var cooked = Math.ceil(pans * 120 * 5 / 3000 * (300 / 12));
+  var stock = window.monkeyCookedStock();
+  var net = Math.max(0, cooked - stock);
+  return { cooked: cooked, stock: stock, net: net, raw: Math.ceil(net * 110 / 108) };
 };
 // 素肉燥（辣椒醬用）卡片：切換「0.3鍋」與「原斤兩（1鍋）」
 window.mincedCardView = function(btn, mode) {
@@ -1739,10 +1750,10 @@ window.zqARIn = function(id, v){ if (!window.zzIs(id)) return v; var n = parseFl
 
       <div class="input-block" style="--label-w:9.5em">
         <div class="input-block-title">🌿 主要原料</div>
-        <div class="irow"><label>香菇頭</label><div class="ifield"><input type="number" id="home_inv_mushrHead" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_mushrHead','nw_inv_mushrHead')"><span class="unit">斤</span></div><span class="home-est">下週預計剩 <b id="home_est_mushrHead">—</b> 斤</span></div>
-        <div class="irow"><label>碎肉</label><div class="ifield"><input type="number" id="home_inv_mince" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_mince','nw_inv_mince')"><span class="unit">斤</span></div><span class="home-est">下週預計剩 <b id="home_est_mince">—</b> 斤</span></div>
-        <div class="irow" id="home_mince_bonus_row" style="border-bottom:none;padding-top:0;display:none"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;width:100%;font-size:14px;color:var(--gold)"><input type="checkbox" id="home_mince_dumpling_bonus" style="width:20px;height:20px;flex:0 0 auto;accent-color:var(--gold)" onchange="window.setMinceDumplingBonus(this.checked)"><span>水餃碎肉多56斤</span></label></div>
-        <div class="irow"><label>菜脯</label><div class="ifield"><input type="number" id="home_inv_radish" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_radish','nw_inv_radish')"><span class="unit">斤</span></div><span class="home-est">下週預計剩 <b id="home_est_radish">—</b> 斤</span></div>
+        <div class="irow" style="flex-wrap:wrap"><label>香菇頭</label><div class="ifield"><input type="number" id="home_inv_mushrHead" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_mushrHead','nw_inv_mushrHead')"><span class="unit">斤</span></div><span class="home-est">下週預計剩 <b id="home_est_mushrHead">—</b> 斤</span><select data-invtm="inv_mushrHead" onchange="setInvTiming('inv_mushrHead',this.value)" title="盤點時機" style="flex-basis:100%;margin-top:4px;font-size:13px;padding:4px 6px;border:1px solid var(--gold);border-radius:6px;background:#fff;color:var(--ink)"><option value="pre">泡料前盤點（上週剩）</option><option value="post">泡料後盤點（已含下週量）</option></select></div>
+        <div class="irow" style="flex-wrap:wrap"><label>碎肉</label><div class="ifield"><input type="number" id="home_inv_mince" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_mince','nw_inv_mince')"><span class="unit">斤</span></div><span class="home-est">下週預計剩 <b id="home_est_mince">—</b> 斤</span><select data-invtm="inv_mince" onchange="setInvTiming('inv_mince',this.value)" title="盤點時機" style="flex-basis:100%;margin-top:4px;font-size:13px;padding:4px 6px;border:1px solid var(--gold);border-radius:6px;background:#fff;color:var(--ink)"><option value="pre">泡料前盤點（上週剩）</option><option value="post">泡料後盤點（已含下週量）</option></select></div>
+        <div class="irow" id="home_mince_bonus_row" style="border-bottom:none;padding-top:0;display:none"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;width:100%;font-size:14px;color:var(--gold)"><input type="checkbox" id="home_mince_dumpling_bonus" style="width:20px;height:20px;flex:0 0 auto;accent-color:var(--gold)" onchange="window.setMinceDumplingBonus(this.checked)"><span>水餃碎肉多50斤</span></label></div>
+        <div class="irow" style="flex-wrap:wrap"><label>菜脯</label><div class="ifield"><input type="number" id="home_inv_radish" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_radish','nw_inv_radish')"><span class="unit">斤</span></div><span class="home-est">下週預計剩 <b id="home_est_radish">—</b> 斤</span><select data-invtm="inv_radish" onchange="setInvTiming('inv_radish',this.value)" title="盤點時機" style="flex-basis:100%;margin-top:4px;font-size:13px;padding:4px 6px;border:1px solid var(--gold);border-radius:6px;background:#fff;color:var(--ink)"><option value="pre">泡料前盤點（上週剩）</option><option value="post">泡料後盤點（已含下週量）</option></select></div>
       </div>
 
       <div class="input-block" style="--label-w:9.5em">
@@ -1752,7 +1763,8 @@ window.zqARIn = function(id, v){ if (!window.zzIs(id)) return v; var n = parseFl
 
       <div class="input-block" style="--label-w:9.5em">
         <div class="input-block-title">🧊 餛飩料庫存</div>
-        <div class="irow"><label>冷凍庫存量</label><div class="ifield"><input type="text" inputmode="decimal" id="home_inv_wonton_frozen" placeholder="如 74+5 或 =74+5" title="可輸入 74+5 或 =74+5 等算式" oninput="window.homeSyncStock('home_inv_wonton_frozen','inv_wonton_frozen')" onblur="window.homeSyncStockBlur('home_inv_wonton_frozen','inv_wonton_frozen')"><span class="unit">包</span></div></div>
+        <div class="irow" style="border-bottom:none"><label>冷凍庫存量</label><div class="ifield"><input type="text" inputmode="decimal" id="home_inv_wonton_frozen" placeholder="如 74+5 或 =74+5" title="可輸入 74+5 或 =74+5 等算式" oninput="window.homeSyncStock('home_inv_wonton_frozen','inv_wonton_frozen')" onblur="window.homeSyncStockBlur('home_inv_wonton_frozen','inv_wonton_frozen')"><span class="unit">包</span></div></div>
+        <div class="irow" id="home_wonton_week_total_row" style="padding-top:0;flex-wrap:wrap"><span style="font-size:10px;color:var(--gold);font-weight:700">這禮拜共 <span id="home_wonton_week_total">—</span> 包</span><div id="home_wonton_week_total_note" style="flex-basis:100%;font-size:10px;color:var(--ink3)"></div></div>
         <div class="irow" title="本週實際炒出包數，若填入則帶入下週時以此為準（留空則用鍋數×13計算）"><label style="display:flex;flex-direction:column;gap:2px">本週實際炒出<span style="font-size:10px;color:var(--gold);font-weight:700">帶入下週時優先採用</span></label><div class="ifield"><input type="number" id="home_inv_wonton_actual_fry" min="0" style="color:var(--gold)!important" oninput="window.homeSyncStock('home_inv_wonton_actual_fry','inv_wonton_actual_fry')" onblur="window.homeSyncStockBlur('home_inv_wonton_actual_fry','inv_wonton_actual_fry')"><span class="unit">包</span></div></div>
         <div class="irow"><label>餛飩黏膠</label><div class="ifield"><input type="number" id="home_inv_wonton_glue" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_wonton_glue','inv_wonton_glue')"><span class="unit">盆</span></div></div>
       </div>
@@ -1765,6 +1777,7 @@ window.zqARIn = function(id, v){ if (!window.zzIs(id)) return v; var n = parseFl
         <div class="irow"><label>乾肉片</label><div class="ifield"><input type="number" id="home_inv_whiteMeat" min="0" oninput="window.homeSyncStock('home_inv_whiteMeat','nw_inv_whiteMeat')"><span class="unit">g</span></div></div>
         <div class="irow"><label>乾肉角</label><div class="ifield"><input type="number" id="home_inv_corner" min="0" oninput="window.homeSyncStock('home_inv_corner','nw_inv_corner')"><span class="unit">g</span></div></div>
         <div class="irow"><label>栗子</label><div class="ifield"><input type="number" id="home_inv_chestnut" min="0" oninput="window.homeSyncStock('home_inv_chestnut','nw_inv_chestnut')"><span class="unit">g</span></div></div>
+        <div class="irow"><label>粽子拌飯醬加量</label><div class="ifield"><input type="number" id="home_inv_zBanfanExtra" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_zBanfanExtra','nw_inv_zBanfanExtra')"><span class="unit">斤</span></div></div>
       </div>
 
       <div class="input-block" style="--label-w:9.5em">
@@ -1782,6 +1795,7 @@ window.zqARIn = function(id, v){ if (!window.zzIs(id)) return v; var n = parseFl
         <div class="irow"><label>飯上料</label><div class="ifield"><input type="number" id="home_inv_riceTop" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_riceTop','nw_inv_riceTop')"><span class="unit">兩</span></div></div>
         <div class="irow"><label>紅糟肉絲</label><div class="ifield"><input type="number" id="home_inv_redShred" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_redShred','nw_inv_redShred')"><span class="unit">兩</span></div></div>
         <div class="irow"><label>油飯香菇絲</label><div class="ifield"><input type="number" id="home_inv_riceMushr" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_riceMushr','nw_inv_riceMushr')"><span class="unit">兩</span></div></div>
+        <div class="irow"><label>炒好的荷葉猴菇</label><div class="ifield"><input type="number" id="home_inv_monkeyCooked" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_monkeyCooked','nw_inv_monkeyCooked')"><span class="unit">斤</span></div></div>
         <div class="irow"><label>油飯拌飯醬</label><div class="ifield"><input type="number" id="home_inv_riceSource" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_riceSource','nw_inv_riceSource')"><span class="unit">斤</span></div></div>
         <div class="irow"><label>油飯拌飯醬加量</label><div class="ifield"><input type="number" id="home_inv_riceSourceExtra" min="0" step="0.1" oninput="window.homeSyncStock('home_inv_riceSourceExtra','nw_inv_riceSourceExtra')"><span class="unit">斤</span></div></div>
       </div>
@@ -1870,6 +1884,7 @@ window.zqARIn = function(id, v){ if (!window.zzIs(id)) return v; var n = parseFl
   <div class="fab-menu" id="fab-menu">
     <button type="button" class="fab-item" id="fab-item-today" data-ctx="sched"><span class="fab-label">回到今天</span><span class="fab-ico">🗓️</span></button>
     <button type="button" class="fab-item" id="fab-item-jump" data-ctx="input"><span class="fab-label">跳格（G腿 → 盤點庫存）</span><span class="fab-ico">⏭️</span></button>
+    <button type="button" class="fab-item" id="fab-item-nwinput"><span class="fab-label">製作數量輸入</span><span class="fab-ico">📋</span></button>
     <button type="button" class="fab-item" id="fab-item-top"><span class="fab-label">到頂端</span><span class="fab-ico">🔝</span></button>
     <button type="button" class="fab-item" id="fab-item-bottom"><span class="fab-label">到尾端</span><span class="fab-ico">⬇️</span></button>
     <button type="button" class="fab-item" id="fab-item-line" data-ctx="order"><span class="fab-label">LINE 叫貨</span><span class="fab-ico fab-ico-img"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAQGklEQVR42u1de2xV1Zr/fXvvc0pLX9KUl4KUl61XS4vihfDwhXNVcgeNmqvxEZyYqH8QQKPEODLDvV6HKCNRfGF0DDhBY7SoqFGpYORKQUCgLc8ptqIwLSAwtOdAe/ba3/xx9tqss3tOe9rzrmclO6SHvdde6/f7vm99a61v7Y/Qj8LMOgAQkXD9rgEoBDAIAGFgFQZwHsD/ERFHg0c0hfoIvGa/yLL/LgLwRwAzAUwCMAbAEJsAbYARYNkEnALQAmA3gM0AthHR2XD4xI0AZiYAmmSYmacB+BcAcwCMwO+7HAPwOYD/IqKtikZYbk3pFwHMrCkSfzWAZwD8s0syLLsuGoCmJ5wpkpfm0vSPATxLRDvd2PWLAGbWiUgwcw6AvwJ4DIBhv1wA0H8HgEdDiIpFAMB/Avg3IuqSGPaZAAX8CQD+G8A19sss+2XZ0r0IWyMIwFYA9xHR4Z5IoF7An2qr1TAApi392RKdRhgA/hfAbUT0AzMbRGT2SoAC/h8BfG27lVnw+14kZmcA/BMRbQ+nCRRuwGXmsQDqAAxV7Fu29M8k6QBaAUwjohb3wExuV9Nm7XsAV2XBjysJP9jzJaG6qKoLJf38v9ngm1nw41J0G8trACy1MdZCNEAxPVUAdkhCsi5mXAdmy/53MoDG4ISZLPdywd8Vqc+CH78isTQA/F2dIZPi9UwBsE2Z4WVLYtaTAGAKEf3IzLoK9CM2U1YWp4QSoAF4WCqAHAMKATQBKLU1IO3ND3PoOhcRZRIBbQAmEFG71IBpNvhWOoHPzLAsC6ZpwjRNCCFgWRaYGUQUcrnvNU3TuTeNimZjPAzBZXxndjtTGalTav8ty4JlWSAi6LoOIoKmhW+SEMFJpbwv0r1CCDAzNE2LWFeStYAAzABQKwmYhBQuJTMzhBDQdT0EJJ/Ph6amJuzfvx8HDhxAc3MzWltbcfr0afj9fnR1dQEAvF4v8vLyMGTIEAwfPhxlZWUoLy9HRUUFxo8fj7y8vLDvSpHZkjhXAYBhbx6MSYXrKU2EruswjKAs7Nu3D7W1tdi4cSN+/PFH/PLLLzG9Y/To0bjqqqtwww03YPbs2SgvL3feJYToUcMS7JKWMTOBmYuY+SgHi8VJKJZlsWmazt+tra38yiuv8IwZM9gwDHXDgwGwrutsGAYbhsG6rrOu66xpWsglf1fvc9fj8Xh41qxZ/Prrr/Px48ed95umyZaVlK6rGP/CzAVg5uHMfDJZBKjAHzp0iBcsWMClpaUhQEkANU3rBmJfL0mOm9hhw4bx448/zocPHw7btiQQcIKZh4KZRzDzqUQTYFkWCyGYmbmtrY0XLVrE+fn5IVKu6zrbs8SEXETkvEf+VlhYyE888QSfOHGCmZmFEInWBln5SWYelhQCVMl6++23eeTIkSHSnkjQeyJD1YpRo0bxmjVrkqENySUgEAg4Un/HHXekHPjeiLj77rv55MmTIW3PWAJkB7Zs2cJlZWVpBXyksQIAT5gwgbdv354oEpJDgGz4hx9+yLm5uQ746Qa8+5JtzM/P508//TQRJCSeANngd999N2SQTXfw3W3VdZ0/+OCDeJOQWAJkQ9etW8dE5PjpmQK+apKk1/TFF1/Ec2BOHAHSzdy5cyfn5eU5BGQa+G4S8vPzub6+PqSPaUeA9PPPnDnD48ePzziz05s5qqio4Pb29njMExJDgFTPefPmZcyA29eB+ZFHHomHKYo/AbJBtbW1Aw58tyZ89913sZIQfwKEEBwIBLi6unrAmJ5IBEydOpWFELGMBfElQErCRx991Cv4crIT7cAs123UOlXPqqcJnbpCKu9T14J6uiLVK9vx2WefxaIF8SVASsLMmTOdDiZ7KSGZWkBEPHv27Fg8ohACiJlHANgL4KK+bshblgVN09DY2Iiqqqoe92CJCJdffjkKCgoQCASwd+9enD9/PmLdhmGguroagwYNQmdnJ3bt2oVAIICCggJcfPHFICL89ttvOH78uLMnrL6rsrISRUVFCAQC2LNnD/x+P4qKinDZZZc5e8rhduaICAcOHMDZs2e71SvrNgwDjY2NmDhxooNBH4O0CMBvAP4QkwbISdezzz4bcfCV5mbkyJHs8/mcZ+fOnRv2GalB1dXVIe+aPn06A+AXX3zRGXOOHDnCl1xySYjPDoBLS0u5vb3defaee+5hAPz0009H1a/FixdH7I/8bfny5f2dIYdoQEx7cZL5b775JmyoiFo8Hg90XXe0JCcnp8e6vV4vmBmmaYKZ4fV6AQDFxcXQNA2WZWHUqFFYs2ZNSHSEfJeMklCfzc3NBTMjEAg4/69eXV1dsCwLgwcP7jUcpra2NgSDWMIk+r2Rrmkazp49i8bGRsck9RZiooaR9Fa/3K9V75eEaJoG0zRx/fXXY+nSpc5GuwqS+1m5B6xGUKiX1+uFpmnw+/29ElBfXw+/3w9N02IKfTFiIYCI0NLSgpMnT/aqAfEKnlIlXdd1mKaJZ555Bps3b8aGDRuier+u62htbcW9996LQCAQQhIRoaGhISTsJRwBbW1tOHLkCMrLyyOOKQknAACOHj3qSGRPGpCQ8AJFm1avXo3Jkyejra2tV7NARPD5fNi4cWOfou9UzRdC4NixYw4BKdEAADh9+nRKQwOlFowYMQLvvPMObrnlll4l0rIslJSUOKZLkijBrampQUNDQ0ShknXLvsdSYj73JV3JZBNgGAa2bt2K9vZ23HTTTejs7MTNN9+Mxx57DCtXrnTGg0gEFBcXY8mSJREdhp4IkEUGhqVEA1RvJdZG9Lf4/X7MmzcPDQ0NKC4uhmmaWLZsGX799VecOXMGubm5/RrXou2LDPBKiQZIiS8uLk5ZkGVhYSGOHTuGhx56CDU1NRBCwOPxYNWqVfB4PBEnSUQE0zTR2toaArYQAoZh4KeffupRqOTvsu+xaH/MBIwcOTKix9DbHEK91N+jrcs0TRAR1q1bhxUrVmDRokUIBAIOMJHq0XUdR44cQXV1NTo7O7tJvc/n6/F56U7LvsdCgBYrAZdeemm/JOHcuXMhkx95BQKBPpsNwzCwePFibNu2DR6PB6Zp9vqcEAKnTp2Cz+dDR0cHfD6fc0XT79LSUowePTq1GsDMKCkpQUVFBerq6qKSXvnc0qVL8eijjzoTGcuy4PF4cODAAcyfP79PnZIz5vvuuw87d+5Efn5+j4OnEAIjRozApk2bQu6TJmjFihVYv349dF3v1h/ZxyuvvBIFBQX9WQuK3yAsG3zttdeirq6uV9DkwQlmRlVVVdh7KisrMX/+fAghnEMW6mzTsiwHFPmvZVkwDANNTU14+OGH8d5776Grq8txLdVnZRu8Xi+uu+66sG2oq6vD+vXrw/ZH/nbjjTeGLEgm3QSpjZk7d26v44CmacjPz4dhGPB4PL3WaRgGDMOA1+sNeWbw4MHQdR26rqOoqCiEXMMw8P777+ONN96A1+tFTk4ODMNw1p3y8vJgGAYGDRrUb9Ck0N12221xWQuKSQN0XQczY8qUKZg0aRLq6+u7qa2UvhMnTuDVV19FSUmJM/kJZ8sPHToEAGhubsbq1auRm5uL8+fP4+DBgwCAr7/+GkOHDgUR4fvvvw8xa7LeRYsWwe/3o7i4GEIIbNmyBQDw1VdfYfTo0RGlVq4nycVFtxmTi4mzZs1CRUVFzNIvOx7Thoxcjl21atWA3Y5M5I5YTBsyqoT7/X5cccUV+Pnnn0FEYQfBnmanbkl0n1yRS8tuiYu0VKC+Sz0jFs3gLp0Cd9uFEJg+fTo2b94cti1J35Bx7wvLUMSBFhUht1qJiOvq6tIvKkJt0OzZswecKZICtWDBgvSMC1JPljQ3N3NxcXHGhyW67X5lZSX7/f54nCdLXGyolIyPP/44rc8CoI+xoYWFhbxv3770jg11e0XLly/PaBJUux+j15O68wFLliwJiafJJPCl3X/zzTcz63yAm4Tnnnsuow5pqOA///zzmXlCxn0Ye82aNZyXl5f2JkmN7Fu2bFlmnxFza8KOHTu4qqoqbbVBDex6+eWXB8YpSTcJPp+Pn3zySUfF1ZOJ6eBqer1eXrt2bSLBTw0Bbvdtx44dPGfOnG6TnVTMG6QwDB8+nL/99ttEg586AtzjAjPzhg0beM6cOSFjgqZpDhmJ/myBBP/qq6/mpqamZICfWgJUbXBrxMKFC3nMmDFhbbP8Akq8NEQl9/777+eOjo54+vnpT4A6c1aJ6Ojo4C+//JIXLlzI1dXVzgFvt+TGQoSUeo/Hwy+99FJYE5lMAmJejo5HUT/cpJaWlhbs3bsXDQ0NOHjwIHbv3o3du3f3e/dO7ueWl5fjrbfewvTp0yGEiHqZOk4l/svR8R4jItlhy7J406ZNPHHixD5pguppPfDAA3z69Olk2fv0NkHRjBWSENM0uy329ebCqhOrkpISXr16dbeFw1QTkNY5Adw7TkIICCEwatSoiLth7h0sIQRuvfVWrFy5EmPHjnVMTrS7cwnvIzKs6LruBE+Fs9sSXCEELrroIrz22mv4/PPPMXbsWJimmcqvJSYmODeZRe4/t7S0dCNA7gPLqLjbb78dL7zwAsaNG+doSjyCaROhAfKDrRlT9u/fH0KADI8xTRNlZWVYu3YtampqMG7cOJimmS4fbA3nDbEB4ByAzkwAXgK+f//+EFMjhEBOTg7mz5+Pp556CkOGDElrqbfLeQDnwMwaMzdIx4MzoJSXl4d4O3fddRfv2bMnHTycqJw7+9/dzEyGnTmjBcAVdofStshItDvvvBOffPIJpk6digcffBDTpk1zvKR08nB6MD0A0EJELD9f/zcAT+NC/quMKtLcpKGdDxujjGCWkr8S0b9LsDfb02MtUwBXQ+HTXOLDOT5kYw41gcP/IJg3LCMSOGRokekBWhFM4NChcTCHzFkAn8oJZxanhBIAAJ8QUQczG6rJWYVsAp9kmB/LxhoAWLMzKGlEtAPAF/ZNWS2If5EJ3D4jol025sKdyK0SwE5lQM6OBfFzPWXi68kI7r9cSORmg68TUT2CyYj1rBbEXfp1AM8TUSOCaSMtIHwyTx3APwBMQTaZZ7z8fgPBJHkzpSZ0S+apfNiuC8BfEMx1ldWE2CVfJnb+CxEFcOE7d4Db41FMUTOAPyOYjFhmA82W/s14TwH4MxH9bGNrud0iuEgQHEy/vR3An2z2DLtCzuIa1YArzc5RAH8iop0cIa98WJ+fiEz7AZmEuA4X1oiyJqlnk0O4kBR7JhHtiAQ+epp02ZqgE9FhANcB+A9FrTirEd0knm1suhBMC3w9ETX3BD6i8fNZyYHOzJMB/CuA213Ta5meL2XZ+JIMOCurBpryew2C+YJ3ubHrNwGqiyqZZOZrADxoD9QX/8414FcA6wG8Y4+b4GB2Qkv1dmIiQNUG6S3ZfxcgmBV0BoL5KMsAlAAYNAA1gRHcRjwJoAXAbnu+9AMRtYfDJ5rSL5BshomIzDD/V2gToA2gMUImuj5vrxy7+2zY/n2fHZT/B2j1azfLbuchAAAAAElFTkSuQmCC" alt="LINE 叫貨"></span></button>
@@ -1935,6 +1950,7 @@ window.zqARIn = function(id, v){ if (!window.zzIs(id)) return v; var n = parseFl
         <div class="input-block-title">🍗 G腿</div>
         <div class="irow"><label>G腿（鍋）</label><div class="ifield"><input type="number" id="cw_q_gleg" value="0" min="0" oninput="this._cwManualEdit=true;saveInputs();recalcAllDebounced()" style="color:var(--red);font-weight:700"><span class="unit">鍋</span></div></div>
         <div class="irow"><label>辣G腿（鍋）</label><div id="cw-spicy-gleg-days" style="flex:1"></div></div>
+        <div class="irow"><label>G排（鍋）</label><div id="cw-gleg-steak-days" style="flex:1"></div></div>
         <div class="irow"><label>G腿製作次數</label><div class="ifield"><input type="number" id="cw_q_gleg_times" value="0" min="0" oninput="this._cwManualEdit=true;saveInputs();recalcAllDebounced()" style="color:var(--red);font-weight:700"><span class="unit">次</span></div></div>
       </div>
 
@@ -1979,6 +1995,7 @@ window.zqARIn = function(id, v){ if (!window.zzIs(id)) return v; var n = parseFl
         <div class="input-block-title">🍗 G腿</div>
         <div class="irow"><label>G腿（鍋）</label><div class="ifield"><input type="number" id="nw_q_gleg" value="0" min="0" oninput="this._nwManualEdit=true;saveNwInputs();nwRecalcDebounced()"><span class="unit">鍋</span></div></div>
         <div class="irow"><label>辣G腿（鍋）</label><div id="nw-spicy-gleg-days" style="flex:1"></div></div>
+        <div class="irow"><label>G排（鍋）</label><div id="nw-gleg-steak-days" style="flex:1"></div></div>
         <div style="display:none" aria-hidden="true"><input type="number" id="nw_q_minced" value="0"><input type="number" id="nw_q_minced_chili" value="0"><input type="number" id="nw_q_mushr_shred" value="0"><input type="number" id="nw_q_curry" value="0"><input type="number" id="nw_q_pepper_salt" value="0"></div>
         <div class="irow"><label>G腿製作次數</label><div class="ifield"><input type="number" id="nw_q_gleg_times" value="0" min="0" oninput="this._nwManualEdit=true;saveNwInputs();nwRecalcDebounced()"><span class="unit">次</span></div></div>
       </div>
@@ -2006,9 +2023,9 @@ window.zqARIn = function(id, v){ if (!window.zzIs(id)) return v; var n = parseFl
 
       <div class="input-block" style="--label-w:9.5em">
         <div class="input-block-title">🌿 主要原料</div>
-        <div class="irow" style="flex-wrap:wrap;row-gap:4px"><label>香菇頭</label><div class="ifield"><input type="number" id="nw_inv_mushrHead" value="0" min="0" step="0.1" oninput="saveNwInputs();invCkClear('inv_mushrHead')"><span class="unit">斤</span></div><span style="font-size:14px;color:var(--green);white-space:nowrap;margin-left:4px">預計剩 <span id="nw_est_rem_mushrHead" style="font-weight:700">—</span> 斤</span><button class="invck-btn" id="nw_invck-btn-inv_mushrHead" onclick="nwInvCkDone('inv_mushrHead','nw_inv_mushrHead')">尚未盤點</button><span class="invck-status" id="nw_invck-status-inv_mushrHead"></span></div>
-        <div class="irow" style="flex-wrap:wrap;row-gap:4px"><label>碎肉</label><div class="ifield"><input type="number" id="nw_inv_mince" value="0" min="0" step="0.1" oninput="saveNwInputs();invCkClear('inv_mince')"><span class="unit">斤</span></div><span style="font-size:14px;color:var(--green);white-space:nowrap;margin-left:4px">預計剩 <span id="nw_est_rem_mince" style="font-weight:700">—</span> 斤</span><button class="invck-btn" id="nw_invck-btn-inv_mince" onclick="nwInvCkDone('inv_mince','nw_inv_mince')">尚未盤點</button><span class="invck-status" id="nw_invck-status-inv_mince"></span></div>
-        <div class="irow" style="flex-wrap:wrap;row-gap:4px"><label>菜脯</label><div class="ifield"><input type="number" id="nw_inv_radish" value="0" min="0" step="0.1" oninput="saveNwInputs();invCkClear('inv_radish')"><span class="unit">斤</span></div><span style="font-size:14px;color:var(--green);white-space:nowrap;margin-left:4px">預計剩 <span id="nw_est_rem_radish" style="font-weight:700">—</span> 斤</span><button class="invck-btn" id="nw_invck-btn-inv_radish" onclick="nwInvCkDone('inv_radish','nw_inv_radish')">尚未盤點</button><span class="invck-status" id="nw_invck-status-inv_radish"></span></div>
+        <div class="irow" style="flex-wrap:wrap;row-gap:4px"><label>香菇頭</label><div class="ifield"><input type="number" id="nw_inv_mushrHead" value="0" min="0" step="0.1" oninput="saveNwInputs();invCkClear('inv_mushrHead')"><span class="unit">斤</span></div><span style="font-size:14px;color:var(--green);white-space:nowrap;margin-left:4px">預計剩 <span id="nw_est_rem_mushrHead" style="font-weight:700">—</span> 斤</span><button class="invck-btn" id="nw_invck-btn-inv_mushrHead" onclick="nwInvCkDone('inv_mushrHead','nw_inv_mushrHead')">尚未盤點</button><span class="invck-status" id="nw_invck-status-inv_mushrHead"></span><select data-invtm="inv_mushrHead" onchange="setInvTiming('inv_mushrHead',this.value)" title="盤點時機" style="font-size:13px;padding:3px 6px;border:1px solid var(--gold);border-radius:6px;background:#fff;color:var(--ink)"><option value="pre">泡料前盤點（上週剩）</option><option value="post">泡料後盤點（已含下週量）</option></select></div>
+        <div class="irow" style="flex-wrap:wrap;row-gap:4px"><label>碎肉</label><div class="ifield"><input type="number" id="nw_inv_mince" value="0" min="0" step="0.1" oninput="saveNwInputs();invCkClear('inv_mince')"><span class="unit">斤</span></div><span style="font-size:14px;color:var(--green);white-space:nowrap;margin-left:4px">預計剩 <span id="nw_est_rem_mince" style="font-weight:700">—</span> 斤</span><button class="invck-btn" id="nw_invck-btn-inv_mince" onclick="nwInvCkDone('inv_mince','nw_inv_mince')">尚未盤點</button><span class="invck-status" id="nw_invck-status-inv_mince"></span><select data-invtm="inv_mince" onchange="setInvTiming('inv_mince',this.value)" title="盤點時機" style="font-size:13px;padding:3px 6px;border:1px solid var(--gold);border-radius:6px;background:#fff;color:var(--ink)"><option value="pre">泡料前盤點（上週剩）</option><option value="post">泡料後盤點（已含下週量）</option></select></div>
+        <div class="irow" style="flex-wrap:wrap;row-gap:4px"><label>菜脯</label><div class="ifield"><input type="number" id="nw_inv_radish" value="0" min="0" step="0.1" oninput="saveNwInputs();invCkClear('inv_radish')"><span class="unit">斤</span></div><span style="font-size:14px;color:var(--green);white-space:nowrap;margin-left:4px">預計剩 <span id="nw_est_rem_radish" style="font-weight:700">—</span> 斤</span><button class="invck-btn" id="nw_invck-btn-inv_radish" onclick="nwInvCkDone('inv_radish','nw_inv_radish')">尚未盤點</button><span class="invck-status" id="nw_invck-status-inv_radish"></span><select data-invtm="inv_radish" onchange="setInvTiming('inv_radish',this.value)" title="盤點時機" style="font-size:13px;padding:3px 6px;border:1px solid var(--gold);border-radius:6px;background:#fff;color:var(--ink)"><option value="pre">泡料前盤點（上週剩）</option><option value="post">泡料後盤點（已含下週量）</option></select></div>
       </div>
 
       <div class="input-block" style="--label-w:9.5em">
@@ -2087,7 +2104,7 @@ window.zqARIn = function(id, v){ if (!window.zzIs(id)) return v; var n = parseFl
         <div class="input-block-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <span>🎋 粽子料庫存</span>
           <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-            <button class="invck-btn" id="nw_invck-btn-zongzi" onclick="nwInvCkDoneGroup('zongzi',['inv_gLegFill','inv_mushroom','inv_redMeat','inv_whiteMeat','inv_corner','inv_chestnut'],['nw_inv_gLegFill','nw_inv_mushroom','nw_inv_redMeat','nw_inv_whiteMeat','nw_inv_corner','nw_inv_chestnut'])">尚未盤點</button>
+            <button class="invck-btn" id="nw_invck-btn-zongzi" onclick="nwInvCkDoneGroup('zongzi',['inv_gLegFill','inv_mushroom','inv_redMeat','inv_whiteMeat','inv_corner','inv_chestnut','inv_zBanfanExtra'],['nw_inv_gLegFill','nw_inv_mushroom','nw_inv_redMeat','nw_inv_whiteMeat','nw_inv_corner','nw_inv_chestnut','nw_inv_zBanfanExtra'])">尚未盤點</button>
             <span class="invck-status" id="nw_invck-status-zongzi"></span>
           </div>
         </div>
@@ -2097,19 +2114,21 @@ window.zqARIn = function(id, v){ if (!window.zzIs(id)) return v; var n = parseFl
         <div class="irow-with-remark" style="flex-wrap:wrap;row-gap:2px"><label>乾肉片</label><div style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap"><div class="ifield"><input type="number" id="nw_inv_whiteMeat" value="0" min="0" oninput="saveNwInputs();invCkClear('zongzi');(function(){var e=document.getElementById('inv_whiteMeat');if(e){e.value=this.value;saveInputs();zCalcAllDebounced();}}).call(this)"><span class="unit">g</span></div><span style="font-size:12px;color:var(--red);white-space:nowrap;font-weight:700">扣除</span><input type="number" id="nw_inv_whiteMeat_deduct" value="0" min="0" oninput="saveNwInputs();(function(){var e=document.getElementById('inv_whiteMeat_deduct');if(e){e.value=this.value;saveInputs();zCalcAllDebounced();}}).call(this)" style="width:64px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:14px;font-weight:700;color:var(--red);text-align:center;background:#fffef9;font-family:'Noto Sans TC',sans-serif;margin-left:2px"><span style="font-size:12px;color:var(--ink3);white-space:nowrap">片</span></div><div style="display:flex;align-items:center;gap:4px;flex:0 0 100%;padding-left:0;flex-wrap:nowrap"><span style="font-size:13px;color:var(--ink3);white-space:nowrap">冷凍庫還有</span><input type="text" class="irow-remark-input" id="rmk_whiteMeat" placeholder="備註…" onchange="saveInputs()" style="flex:0 0 6em;width:6em"><div style="display:inline;font-size:11px;color:var(--ink3)">≈<span id="inv_whiteMeat_rem_display" style="font-weight:700;color:var(--green)">—</span>片</div></div></div>
         <div class="irow-with-remark" style="flex-wrap:wrap;row-gap:2px"><label>乾肉角</label><div style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap"><div class="ifield"><input type="number" id="nw_inv_corner" value="0" min="0" oninput="saveNwInputs();invCkClear('zongzi');(function(){var e=document.getElementById('inv_corner');if(e){e.value=this.value;saveInputs();zCalcAllDebounced();}}).call(this)"><span class="unit">g</span></div><span style="font-size:12px;color:var(--red);white-space:nowrap;font-weight:700">扣除</span><input type="number" id="nw_inv_corner_deduct" value="0" min="0" oninput="saveNwInputs();(function(){var e=document.getElementById('inv_corner_deduct');if(e){e.value=this.value;saveInputs();zCalcAllDebounced();}}).call(this)" style="width:64px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:14px;font-weight:700;color:var(--red);text-align:center;background:#fffef9;font-family:'Noto Sans TC',sans-serif;margin-left:2px"><span style="font-size:12px;color:var(--ink3);white-space:nowrap">個</span></div><div style="display:flex;align-items:center;gap:4px;flex:0 0 100%;padding-left:0;flex-wrap:nowrap"><span style="font-size:13px;color:var(--ink3);white-space:nowrap">冷凍庫還有</span><input type="text" class="irow-remark-input" id="rmk_corner" placeholder="備註…" onchange="saveInputs()" style="flex:0 0 6em;width:6em"><div style="display:inline;font-size:11px;color:var(--ink3)">≈<span id="inv_corner_rem_display" style="font-weight:700;color:var(--green)">—</span>個</div></div></div>
         <div class="irow-with-remark" style="flex-wrap:wrap;row-gap:2px"><label>栗子</label><div style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap"><div class="ifield"><input type="number" id="nw_inv_chestnut" value="0" min="0" oninput="saveNwInputs();invCkClear('zongzi');(function(){var e=document.getElementById('inv_chestnut');if(e){e.value=this.value;saveInputs();zCalcAllDebounced();}}).call(this)"><span class="unit">g</span></div><span style="font-size:12px;color:var(--red);white-space:nowrap;font-weight:700">扣除</span><input type="number" id="nw_inv_chestnut_deduct" value="0" min="0" oninput="saveNwInputs();(function(){var e=document.getElementById('inv_chestnut_deduct');if(e){e.value=this.value;saveInputs();zCalcAllDebounced();}}).call(this)" style="width:64px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:14px;font-weight:700;color:var(--red);text-align:center;background:#fffef9;font-family:'Noto Sans TC',sans-serif;margin-left:2px"><span style="font-size:12px;color:var(--ink3);white-space:nowrap">顆</span></div><div style="display:flex;align-items:center;gap:4px;flex:0 0 100%;padding-left:0;flex-wrap:nowrap"><span style="font-size:13px;color:var(--ink3);white-space:nowrap">冷凍庫還有</span><input type="text" class="irow-remark-input" id="rmk_chestnut" placeholder="備註…" onchange="saveInputs()" style="flex:0 0 6em;width:6em"><div style="display:inline;font-size:11px;color:var(--ink3)">≈<span id="inv_chestnut_rem_display" style="font-weight:700;color:var(--green)">—</span>顆</div></div></div>
+        <div class="irow"><label>粽子拌飯醬加量</label><div class="ifield"><input type="number" id="nw_inv_zBanfanExtra" value="0" min="0" step="0.1" oninput="saveNwInputs();invCkClear('zongzi');(function(){var e=document.getElementById('inv_zBanfanExtra');if(e){e.value=this.value;saveInputs();zCalcAllDebounced();}}).call(this)"><span class="unit">斤</span></div></div>
       </div>
 
       <div class="input-block" style="--label-w:9.5em">
         <div class="input-block-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <span>🍚 油飯料庫存</span>
           <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-            <button class="invck-btn" id="nw_invck-btn-oilyRiceInv" onclick="nwInvCkDoneGroup('oilyRiceInv',['inv_riceTop','inv_redShred','inv_riceMushr','inv_riceSource','inv_riceSourceExtra'],['nw_inv_riceTop','nw_inv_redShred','nw_inv_riceMushr','nw_inv_riceSource','nw_inv_riceSourceExtra'])">尚未盤點</button>
+            <button class="invck-btn" id="nw_invck-btn-oilyRiceInv" onclick="nwInvCkDoneGroup('oilyRiceInv',['inv_riceTop','inv_redShred','inv_riceMushr','inv_monkeyCooked','inv_riceSource','inv_riceSourceExtra'],['nw_inv_riceTop','nw_inv_redShred','nw_inv_riceMushr','nw_inv_monkeyCooked','nw_inv_riceSource','nw_inv_riceSourceExtra'])">尚未盤點</button>
             <span class="invck-status" id="nw_invck-status-oilyRiceInv"></span>
           </div>
         </div>
         <div class="irow-with-remark" style="flex-wrap:wrap;row-gap:2px"><label>飯上料</label><div class="ifield"><input type="number" id="nw_inv_riceTop" value="0" min="0" step="0.1" oninput="saveNwInputs();invCkClear('oilyRiceInv')"><span class="unit">兩</span></div><div style="display:flex;align-items:center;gap:4px;flex:0 0 100%;padding-left:0;flex-wrap:nowrap"><span style="font-size:13px;color:var(--ink3);white-space:nowrap">冷凍庫還有</span><input type="text" class="irow-remark-input" id="rmk_riceTop" placeholder="備註…" onchange="saveInputs()" style="flex:0 0 6em;width:6em"></div></div>
         <div class="irow-with-remark" style="flex-wrap:wrap;row-gap:2px"><label>紅糟肉絲</label><div class="ifield"><input type="number" id="nw_inv_redShred" value="0" min="0" step="0.1" oninput="saveNwInputs();invCkClear('oilyRiceInv');(function(){var e=document.getElementById('inv_redShred');if(e&&e!==document.activeElement){e.value=this.value;saveInputs();recalcFryRiceDebounced();}}).call(this)"><span class="unit">兩</span></div><div style="display:flex;align-items:center;gap:4px;flex:0 0 100%;padding-left:0;flex-wrap:nowrap"><span style="font-size:13px;color:var(--ink3);white-space:nowrap">冷凍庫還有</span><input type="text" class="irow-remark-input" id="rmk_redShred" placeholder="備註…" onchange="saveInputs()" style="flex:0 0 6em;width:6em"></div></div>
         <div class="irow-with-remark" style="flex-wrap:wrap;row-gap:2px"><label>油飯香菇絲</label><div class="ifield"><input type="number" id="nw_inv_riceMushr" value="0" min="0" step="0.1" oninput="saveNwInputs();invCkClear('oilyRiceInv');(function(){var e=document.getElementById('inv_riceMushr');if(e&&e!==document.activeElement){e.value=this.value;saveInputs();recalcFryRiceDebounced();}}).call(this)"><span class="unit">兩</span></div><div style="display:flex;align-items:center;gap:4px;flex:0 0 100%;padding-left:0;flex-wrap:nowrap"><span style="font-size:13px;color:var(--ink3);white-space:nowrap">冷凍庫還有</span><input type="text" class="irow-remark-input" id="rmk_riceMushr" placeholder="備註…" onchange="saveInputs()" style="flex:0 0 6em;width:6em"></div></div>
+        <div class="irow-with-remark" style="flex-wrap:wrap;row-gap:2px"><label>炒好的荷葉猴菇</label><div class="ifield"><input type="number" id="nw_inv_monkeyCooked" value="0" min="0" step="0.1" oninput="saveNwInputs();invCkClear('oilyRiceInv');recalcFryRiceDebounced()"><span class="unit">斤</span></div><div style="display:flex;align-items:center;gap:4px;flex:0 0 100%;padding-left:0;flex-wrap:nowrap"><span style="font-size:13px;color:var(--ink3);white-space:nowrap">冷凍庫還有</span><input type="text" class="irow-remark-input" id="rmk_monkeyCooked" placeholder="備註…" onchange="saveInputs()" style="flex:0 0 6em;width:6em"></div></div>
         <div class="irow-with-remark" style="flex-wrap:wrap;row-gap:2px"><label>油飯拌飯醬</label><div class="ifield"><input type="number" id="nw_inv_riceSource" value="0" min="0" step="0.1" oninput="saveNwInputs();invCkClear('oilyRiceInv')"><span class="unit">斤</span></div><div style="display:flex;align-items:center;gap:4px;flex:0 0 100%;padding-left:0;flex-wrap:nowrap"><span style="font-size:13px;color:var(--ink3);white-space:nowrap">冷凍庫還有</span><input type="text" class="irow-remark-input" id="rmk_riceSource" placeholder="備註…" onchange="saveInputs()" style="flex:0 0 6em;width:6em"></div></div>
         <div class="irow"><label>油飯拌飯醬加量</label><div class="ifield"><input type="number" id="nw_inv_riceSourceExtra" value="0" min="0" step="0.1" oninput="saveNwInputs();invCkClear('oilyRiceInv')"><span class="unit">斤</span></div></div>
       </div>
@@ -3001,7 +3020,7 @@ window.zqARIn = function(id, v){ if (!window.zzIs(id)) return v; var n = parseFl
     <div class="card-title">需求計算結果</div>
     <div id="mushroom-calc"></div>
     <div class="sep"></div>
-    <div class="notice">香菇頭1包25kg泡後約93斤 ／ 碎肉1袋20kg泡後約70斤 ／ 菜脯1箱12kg洗後約15斤</div>
+    <div class="notice">香菇頭1包25kg泡後約93斤 ／ 碎肉1袋20kg泡後約67斤 ／ 菜脯1箱12kg洗後約15斤</div>
   </div>
 
   <div class="card" style="margin-top:16px">
@@ -3347,7 +3366,7 @@ window.zqARIn = function(id, v){ if (!window.zzIs(id)) return v; var n = parseFl
 <tr><td class="order-item">迷迭香</td><td class="order-qty"><input type="number" min="0" class="order-input" oninput="orderAutoSave()"></td><td class="order-unit">包</td><td class="order-note"><input type="text" class="order-note-input" oninput="orderAutoSave()"></td></tr>
 <tr><td class="order-item">月桂葉</td><td class="order-qty"><input type="number" min="0" class="order-input" oninput="orderAutoSave()"></td><td class="order-unit">包</td><td class="order-note"><input type="text" class="order-note-input" oninput="orderAutoSave()"></td></tr>
 <tr><td class="order-item">俄力岡葉</td><td class="order-qty"><input type="number" min="0" class="order-input" oninput="orderAutoSave()"></td><td class="order-unit">包</td><td class="order-note"><input type="text" class="order-note-input" oninput="orderAutoSave()"></td></tr>
-<tr><td class="order-item">味醂</td><td class="order-qty"><input type="number" min="0" class="order-input" oninput="orderAutoSave()"></td><td class="order-unit">箱</td><td class="order-note"><input type="text" class="order-note-input" oninput="orderAutoSave()"></td></tr>
+<tr><td class="order-item">工研合將味醂</td><td class="order-qty"><input type="number" min="0" class="order-input" oninput="orderAutoSave()"></td><td class="order-unit">箱</td><td class="order-note"><input type="text" class="order-note-input" oninput="orderAutoSave()"></td></tr>
 <tr class="order-subheader"><td colspan="4">元瑞</td></tr>
 <tr><td class="order-item">鹽</td><td class="order-qty"><input type="number" min="0" class="order-input" oninput="orderAutoSave()"></td><td class="order-unit">袋</td><td class="order-note"><input type="text" class="order-note-input" oninput="orderAutoSave()"></td></tr>
 <tr><td class="order-item">三花太白粉</td><td class="order-qty"><input type="number" min="0" class="order-input" oninput="orderAutoSave()"></td><td class="order-unit">袋</td><td class="order-note"><input type="text" class="order-note-input" oninput="orderAutoSave()"></td></tr>
@@ -4558,6 +4577,21 @@ var Z_SEA_DATA = {
     items:[{name:'香椿醬',liang:32},{name:'香菇頭料',liang:528},{name:'鮮味多',liang:12},{name:'胡椒粉',liang:6},{name:'糖',liang:9},{name:'甘草粉',liang:1,note:'2匙'},{name:'爌肉精',liang:9},{name:'菜脯料',liang:24},{name:'醬油',liang:176},{name:'蠔油',liang:192},{name:'拌飯料',liang:768,excludeFromTotal:true},{name:'拌飯油',liang:221,excludeFromTotal:true}]
   }
 };
+// ── 粽子拌飯醬加量（斤）→ 反推菜脯料／香菇頭料／香椿醬需增加量（g）──
+// 拌飯醬配方含：香椿醬32、香菇頭料528、菜脯料24（兩/鍋，合計989）
+// 菜脯料中香菇頭料佔 308/997.75；香菇頭料中香椿醬佔 99/990
+function zBanfanExtraCalc(extraJin) {
+  var g = (parseFloat(extraJin) || 0) * 600; // 1斤=600g
+  if (g <= 0) return { extraG:0, caipoG:0, dMush:0, dXiang:0, mushG:0, xiangG:0 };
+  var bf = Z_SEA_DATA.banfan;
+  function sh(n) { var it = bf.items.find(function(i){ return i.name === n; }); return it ? it.liang / bf.total : 0; }
+  var caipoG = g * sh('菜脯料');                         // 拌飯醬直接用的菜脯料
+  var dMush  = g * sh('香菇頭料');                       // 拌飯醬直接用的香菇頭料
+  var dXiang = g * sh('香椿醬');                         // 拌飯醬直接用的香椿醬
+  var mushG  = dMush + caipoG * (308 / 997.75);          // 香菇頭料總增加（含菜脯料連動）
+  var xiangG = dXiang + mushG * (99 / 990);              // 香椿醬總增加（含香菇頭料連動）
+  return { extraG:g, caipoG:caipoG, dMush:dMush, dXiang:dXiang, mushG:mushG, xiangG:xiangG };
+}
 var Z_MEAT_SEA = {
   jiao: { label:'乾肉角調味', inputId:'z-sea-jiao-g', base:6600,
     items:[{n:'香油',l:3},{n:'爌肉精',l:3},{n:'醬油',l:18},{n:'鹽',l:1.5},{n:'胡椒粉',l:1},{n:'鮮味多',l:3},{n:'甘草粉',l:0.3},{n:'糖',l:1.5},{n:'香菇水',l:48},{n:'青線',l:6}]
@@ -5084,6 +5118,9 @@ function zCalcCurrent() {
   // ── 比例常數 ──
   var caipoMushroomRatio = 308   / 997.75; // 菜脯料中「香菇頭料」佔比
   var mushroomXiangchunRatio = 99 / 990;   // 香菇頭料中「香椿醬」佔比
+  // 粽子拌飯醬加量（斤）→ 反推各醬增加量
+  var bfxJin = parseFloat((document.getElementById('inv_zBanfanExtra')||{}).value) || 0;
+  var bfx = zBanfanExtraCalc((totalZiCur > 0 || oilyTotalPans > 0) ? bfxJin : 0);
 
   var grid=document.getElementById('z-cur-seasoning-grid'); if(!grid) return;
   var icons={xiangchun:'🌿',mushroom:'🍄',caipo:'🧅',banfan:'🥄'};
@@ -5098,7 +5135,7 @@ function zCalcCurrent() {
     var caipoOrigG    = Z_SEA_DATA.caipo.total * caipoRatio * Z_LIANG; // 粽子菜脯料原始需求
     // 粽子菜脯料扣庫存後 + 油飯菜脯料 = 本次菜脯料總需求
     var caipoPureNeedG= Math.max(0, caipoOrigG - caipoStockG);
-    var caipoNeedG    = caipoPureNeedG + oilyRiceCaipoG;
+    var caipoNeedG    = caipoPureNeedG + oilyRiceCaipoG + bfx.caipoG; // ＋拌飯醬加量帶動的菜脯料
 
     // 依新菜脯料總量反推香菇頭料
     // 原本香菇頭料 = mushroom 2鍋 × ratio；但菜脯料裡有 308/997.75 的香菇頭料
@@ -5108,14 +5145,14 @@ function zCalcCurrent() {
     var mushroomOrigG    = Z_SEA_DATA.mushroom.total * mushroomRatio * Z_LIANG;
     var caipoMushroomOrigG = caipoOrigG * caipoMushroomRatio;
     var caipoMushroomNeedG = caipoNeedG * caipoMushroomRatio;
-    var mushroomAdjG     = mushroomOrigG - caipoMushroomOrigG + caipoMushroomNeedG;
+    var mushroomAdjG     = mushroomOrigG - caipoMushroomOrigG + caipoMushroomNeedG + bfx.dMush; // ＋拌飯醬直接用的香菇頭料
 
     // 依新香菇頭料總量反推香椿醬
     var xiangchunRatio   = ratio*1;
     var xiangchunOrigG   = Z_SEA_DATA.xiangchun.total * xiangchunRatio * Z_LIANG;
     var mushroomXiangchunOrigG = mushroomOrigG * mushroomXiangchunRatio;
     var mushroomXiangchunAdjG  = mushroomAdjG  * mushroomXiangchunRatio;
-    var xiangchunAdjG    = xiangchunOrigG - mushroomXiangchunOrigG + mushroomXiangchunAdjG;
+    var xiangchunAdjG    = xiangchunOrigG - mushroomXiangchunOrigG + mushroomXiangchunAdjG + bfx.dXiang; // ＋拌飯醬直接用的香椿醬
 
     grid.innerHTML=Object.keys(Z_SEA_DATA).map(function(key) {
       var data=Z_SEA_DATA[key];
@@ -5123,30 +5160,39 @@ function zCalcCurrent() {
       var origTotalG=data.total*curRatio*Z_LIANG;
       var adjTotalG=origTotalG, stockNote='';
 
+      if(key==='banfan' && bfx.extraG>0){
+        adjTotalG=origTotalG+bfx.extraG;
+        stockNote='<div style="font-size:11px;color:var(--red);margin-top:4px">＋粽子拌飯醬加量 '+bfxJin+' 斤（原始：'+zGToJinLiang(origTotalG)+' → 合計：'+zGToJinLiang(adjTotalG)+'）</div>';
+      }
       if(key==='caipo'){
         adjTotalG=caipoNeedG;
         var parts=[];
         if(caipoStockG>0) parts.push('庫存扣除：'+zGToJinLiang(caipoStockG)+'　粽子原始：'+zGToJinLiang(caipoOrigG));
         if(oilyRiceCaipoG>0) parts.push('＋油飯拌料醬菜脯料：'+zGToJinLiang(oilyRiceCaipoG)+'（'+oilyTotalPans+'盤）');
+        if(bfx.caipoG>0) parts.push('＋拌飯醬加量'+bfxJin+'斤帶動：'+zGToJinLiang(bfx.caipoG));
         if(parts.length) stockNote='<div style="font-size:11px;color:var(--green);margin-top:4px">'+parts.join('　')+'</div>';
       }
       if(key==='mushroom'){
         adjTotalG=mushroomAdjG;
         var parts2=[];
-        if(caipoStockG>0||oilyRiceCaipoG>0) parts2.push('依菜脯料總量調整　原始：'+zGToJinLiang(origTotalG));
+        if(caipoStockG>0||oilyRiceCaipoG>0||bfx.extraG>0) parts2.push('依菜脯料總量調整　原始：'+zGToJinLiang(origTotalG));
+        if(bfx.mushG>0) parts2.push('　＋拌飯醬加量'+bfxJin+'斤帶動：'+zGToJinLiang(bfx.mushG));
         if(parts2.length) stockNote='<div style="font-size:11px;color:var(--green);margin-top:4px">'+parts2.join('')+'</div>';
       }
       if(key==='xiangchun'){
         adjTotalG=xiangchunAdjG;
         var parts3=[];
-        if(caipoStockG>0||oilyRiceCaipoG>0) parts3.push('依香菇頭料調整　原始：'+zGToJinLiang(origTotalG));
+        if(caipoStockG>0||oilyRiceCaipoG>0||bfx.extraG>0) parts3.push('依香菇頭料調整　原始：'+zGToJinLiang(origTotalG));
+        if(bfx.xiangG>0) parts3.push('　＋拌飯醬加量'+bfxJin+'斤帶動：'+zGToJinLiang(bfx.xiangG));
         if(parts3.length) stockNote='<div style="font-size:11px;color:var(--green);margin-top:4px">'+parts3.join('')+'</div>';
       }
 
       var adjScale=origTotalG>0?adjTotalG/origTotalG:1;
       // caipo/mushroom/xiangchun 依調整後總量反推實際鍋數；banfan 維持原比例
       var onePotG = Z_SEA_DATA[key].total * Z_LIANG; // 單鍋量(g)，banfan total 已排除拌飯料/拌飯油
-      var cookPots = (key==='banfan') ? ratio*data.pot : (onePotG>0 ? adjTotalG/onePotG : ratio*data.pot);
+      // 鍋數不因「拌飯醬加量」增加：加量只增加總量，平均分攤到原鍋數（單鍋變重）
+      var bfxPart = (key==='caipo') ? bfx.caipoG : (key==='mushroom') ? bfx.mushG : (key==='xiangchun') ? bfx.xiangG : 0;
+      var cookPots = (key==='banfan') ? ratio*data.pot : (onePotG>0 ? Math.max(0, adjTotalG-bfxPart)/onePotG : ratio*data.pot);
       var cookPotsCeil = Math.ceil(cookPots); // 無條件進位
       var cookPotsDisp = cookPotsCeil+'鍋';
       // banfan 合計顯示排除 excludeFromTotal 的品項
@@ -5235,15 +5281,15 @@ function zCalcCurrent() {
   } else if (oilyTotalPans > 0) {
 
     // 菜脯料（油飯拌料醬用量）= oilyRiceCaipoG
-    var oCaipoG = oilyRiceCaipoG;
+    var oCaipoG = oilyRiceCaipoG + bfx.caipoG; // ＋粽子拌飯醬加量帶動的菜脯料
 
     // 依比例反推香菇頭料需炒多少
     // 菜脯料中香菇頭料佔比 = caipoMushroomRatio
     // 所以需要的香菇頭料(g) = oCaipoG × caipoMushroomRatio（這部分需要重新炒）
-    var oMushroomG = oCaipoG * caipoMushroomRatio;
+    var oMushroomG = oCaipoG * caipoMushroomRatio + bfx.dMush;
 
     // 依比例反推香椿醬
-    var oXiangchunG = oMushroomG * mushroomXiangchunRatio;
+    var oXiangchunG = oMushroomG * mushroomXiangchunRatio + bfx.dXiang;
 
     // 各品項用量（按比例縮放 Z_SEA_DATA 原始配方）
     // 縮放係數：以「菜脯料」總量為基準
@@ -5264,7 +5310,7 @@ function zCalcCurrent() {
 
     // 說明標語
     var oilyNoticeHtml = '<div style="grid-column:1/-1;background:linear-gradient(90deg,#e8f5e9,#fffde7);border-left:4px solid #2d6a4f;padding:10px 14px;border-radius:0 6px 6px 0;font-size:12px;color:#155724;margin-bottom:4px">'
-      +'🍚 <strong>粽子總數為 0，依油飯拌料醬菜脯料用量計算</strong>　油飯 '+oilyTotalPans+' 盤　菜脯料需求：'+zGToJinLiang(oCaipoG)+'</div>';
+      +'🍚 <strong>粽子總數為 0，依油飯拌料醬菜脯料用量計算</strong>　油飯 '+oilyTotalPans+' 盤　菜脯料需求：'+zGToJinLiang(oCaipoG)+(bfx.extraG>0?'　（含粽子拌飯醬加量 '+bfxJin+' 斤；拌飯醬本身需另炒 '+zGToJinLiang(bfx.extraG)+'）':'')+'</div>';
 
     grid.innerHTML = oilyNoticeHtml + oilyOnlyCards.map(function(key) {
       var data = Z_SEA_DATA[key];
@@ -5273,7 +5319,7 @@ function zCalcCurrent() {
       // 原始斤兩合計 = 真正每鍋原始量（不含庫存/縮放調整），與各品項 item.liang*Z_LIANG 加總一致
       var perPotTotalG = data.items.reduce(function(s,i){ return s + i.liang*Z_LIANG; }, 0);
       // 縮放後鍋數（顯示用，可為小數）
-      var cookPots = sc * potBase[key];
+      var cookPots = (adjTotalG - ({xiangchun:bfx.xiangG, mushroom:bfx.mushG, caipo:bfx.caipoG}[key]||0)) / (data.total*Z_LIANG); // 鍋數不含加量
       var cookPotsDisp = (Math.abs(cookPots%1)<0.001) ? Math.round(cookPots)+'鍋' : cookPots.toFixed(2)+'鍋';
       // 菜脯料補充說明
       var stockNote='';
@@ -5921,7 +5967,7 @@ function recalcAll() {
   if (mc) {
     const triCookPotsM = triCookPots; // 已在外層計算
     const mHead = q.wontonFill * 15 + triCookPots * 2 + q.triNext * 2 + q.dumpXC * 2 + q.dumpHQFill * 15 + q.minced * 6 + chiliHeadCalc(window._overviewSource === 'nw' ? 'nw' : 'cur', q.mincedChili, q.minced).jin;
-    const mMince = q.wontonFill * 28 + triCookPots * 28 + q.dumpHQFill * 36 + q.triNext * 28 + ((window._overviewSource === 'nw' && window.getMinceDumplingBonus && window.getMinceDumplingBonus()) ? 56 : 0);
+    const mMince = q.wontonFill * 28 + triCookPots * 28 + q.dumpHQFill * 36 + q.triNext * 28 + ((window._overviewSource === 'nw' && window.getMinceDumplingBonus && window.getMinceDumplingBonus()) ? 50 : 0);
     const mRadish = triCookPotsM * 10 + q.dumpXC * 3 + q.triNext * 10;
     // 庫存讀取：nw 模式時讀取庫存，優先使用本週預計剩快照（_curEstRem），已盤點則用盤點值
     var _nwCkIds = { 'nw_inv_mushrHead':'inv_mushrHead', 'nw_inv_mince':'inv_mince', 'nw_inv_radish':'inv_radish' };
@@ -6032,9 +6078,13 @@ function recalcAll() {
     const mHeadTotal = mHead + zMushrHead;
     const mMinceTotal = mMince + zMince;
 
-    const needH = Math.max(0, mHeadTotal - invH);
-    const needM = Math.max(0, mMinceTotal - invM);
-    const needR = Math.max(0, mRadish - invR);
+    const _isCurB1 = window._overviewSource !== 'nw';
+    const addH = window.invPreAdd('inv_mushrHead', mHeadTotal, _isCurB1);
+    const addM = window.invPreAdd('inv_mince',     mMinceTotal, _isCurB1);
+    const addR = window.invPreAdd('inv_radish',    mRadish,    _isCurB1);
+    const needH = Math.max(0, mHeadTotal - invH - addH);
+    const needM = Math.max(0, mMinceTotal - invM - addM);
+    const needR = Math.max(0, mRadish - invR - addR);
     const needZR = Math.max(0, zCaipoJin - invZR);
     window._zCaipoBoxCalc  = zCaipoBox;  // 供換算值及狀態區塊使用
     window._zMushrHeadCalc = zMushrHead; // 供製作數量摘要使用
@@ -6065,20 +6115,20 @@ function recalcAll() {
     if (triCookPots            > 0) minceParts.push(`三角圓${triCookPots}鍋×28`);
     if (q.dumpHQFill           > 0) minceParts.push(`紅麴水餃料${q.dumpHQFill}鍋×36`);
     if (q.triNext              > 0) minceParts.push(`下禮拜先備${q.triNext}鍋×28`);
-    if (window._overviewSource === 'nw' && window.getMinceDumplingBonus && window.getMinceDumplingBonus()) minceParts.push('水餃碎肉多56');
+    if (window._overviewSource === 'nw' && window.getMinceDumplingBonus && window.getMinceDumplingBonus()) minceParts.push('水餃碎肉多50');
     if (zMince                 > 0) minceParts.push(totalZi > 0 ? `粽子菜脯料碎肉${zMince}斤（含庫存/油飯調整）` : `油飯需炒菜脯料碎肉${zMince}斤`);
     const detailM = minceParts.length > 0
       ? `<div style="font-size:10px;color:var(--ink3);font-weight:400">${minceParts.join(' + ')}</div>` : '';
 
     // 使用後預估剩餘量 = 換算量(包/袋/箱) * 單位斤數 - 仍需(斤)
-    // 香菇頭: 1包=93斤, 碎肉: 1袋=70斤, 菜脯: 1箱=15斤
+    // 香菇頭: 1包=93斤, 碎肉: 1袋=67斤, 菜脯: 1箱=15斤
     const convertH = Math.ceil(needH/93); // 需補包數
-    const estRemH = convertH > 0 ? (convertH * 93 - needH) : (invH - mHeadTotal >= 0 ? invH - mHeadTotal : 0);
-    const convertM = Math.ceil(needM/70);
-    const minceDumplingBonus = 0; // 水餃碎肉56斤已改為計入需求，不再加在預計剩餘量
-    const estRemM = (convertM > 0 ? (convertM * 70 - needM) : (invM - mMinceTotal >= 0 ? invM - mMinceTotal : 0)) + minceDumplingBonus;
+    const estRemH = convertH > 0 ? (convertH * 93 - needH) : (invH + addH - mHeadTotal >= 0 ? invH + addH - mHeadTotal : 0);
+    const convertM = Math.ceil(needM/67);
+    const minceDumplingBonus = 0; // 水餃碎肉50斤已改為計入需求，不再加在預計剩餘量
+    const estRemM = (convertM > 0 ? (convertM * 67 - needM) : (invM + addM - mMinceTotal >= 0 ? invM + addM - mMinceTotal : 0)) + minceDumplingBonus;
     const convertR = Math.ceil(needR/15);
-    const estRemR = convertR > 0 ? (convertR * 15 - needR) : (invR - mRadish >= 0 ? invR - mRadish : 0);
+    const estRemR = convertR > 0 ? (convertR * 15 - needR) : (invR + addR - mRadish >= 0 ? invR + addR - mRadish : 0);
 
     mc.innerHTML = `<div class="calc-scroll"><table class="data-table calc-table"><thead><tr>
       <th style="color:var(--gold2)">原料</th><th class="num" style="color:var(--gold2)">需求(斤)</th><th class="num" style="color:var(--gold2)">庫存(斤)</th><th class="num" style="color:var(--gold2)">仍需(斤)</th><th style="color:var(--gold2)">換算</th><th class="num" style="color:var(--gold2)">使用後預估剩餘量(斤)</th><th style="color:var(--gold2)">狀態</th>
@@ -6087,7 +6137,7 @@ function recalcAll() {
         <td class="num" style="color:var(--green);font-weight:700">${estRemH}</td>
         <td><span class="badge ${needH > 0 ? 'badge-out' : 'badge-ok'}">${needH > 0 ? '需補' : '足夠'}</span></td></tr>
       <tr><td style="color:var(--gold)">碎肉${detailM}</td><td class="num">${mMinceTotal}</td><td class="num">${invM}</td><td class="num">${needM}</td><td>${needM > 0 ? convertM+'袋' : '-'}</td>
-        <td class="num" style="color:var(--green);font-weight:700">${estRemM}${minceDumplingBonus ? '<div style="font-size:10px;color:var(--gold);font-weight:400">含水餃+56</div>' : ''}</td>
+        <td class="num" style="color:var(--green);font-weight:700">${estRemM}${minceDumplingBonus ? '<div style="font-size:10px;color:var(--gold);font-weight:400">含水餃+50</div>' : ''}</td>
         <td><span class="badge ${needM > 0 ? 'badge-out' : 'badge-ok'}">${needM > 0 ? '需補' : '足夠'}</span></td></tr>
       <tr><td style="color:var(--gold)">菜脯<div style="font-size:10px;color:var(--ink3);font-weight:400">三角圓需炒${triCookPotsM}鍋×10 + 香椿水餃${q.dumpXC}鍋×3 + 下禮拜先備${q.triNext}鍋×10</div></td><td class="num">${mRadish}</td><td class="num">${invR}</td><td class="num">${needR}</td><td>${needR > 0 ? convertR+'箱' : '-'}</td>
         <td class="num" style="color:var(--green);font-weight:700">${estRemR}</td>
@@ -6279,13 +6329,13 @@ function recalcAll() {
         var zDaJinLiang = gToJinStr(zDaG);
         var zDaBags5 = Math.floor(zDaG / 5000);
         var zDaRemG = zDaG % 5000;
-        var zDaBagStr = '／' + zDaBags5 + '袋(5kg)' + (zDaRemG > 0 ? '+' + gToJinStr(zDaRemG) : '');
+        var zDaBagStr = '／' + zDaBags5 + '小袋(5kg)' + (zDaRemG > 0 ? '+' + gToJinStr(zDaRemG) : '');
         chips += chip('🥩 乾肉塊（角）', zDaJinLiang + ' ' + zDaBagStr);
         // 乾肉片換算5kg單位袋
         var zDpJinLiang = gToJinStr(zDpG);
         var zDpBags5 = Math.floor(zDpG / 5000);
         var zDpRemG = zDpG % 5000;
-        var zDpBagStr = '／' + zDpBags5 + '袋(5kg)' + (zDpRemG > 0 ? '+' + gToJinStr(zDpRemG) : '');
+        var zDpBagStr = '／' + zDpBags5 + '小袋(5kg)' + (zDpRemG > 0 ? '+' + gToJinStr(zDpRemG) : '');
         chips += chip('🥩 乾肉片', zDpJinLiang + ' ' + zDpBagStr);
         // 栗子用包數（1包1kg≈130粒，未處理重換算）
         var zDcPkg = zDcPrepare > 0 ? Math.ceil(zDcG / 1000) : 0;
@@ -6415,8 +6465,7 @@ function recalcAll() {
       // 猴頭菇：只在猴菇盤數 > 0 時顯示
       if (q.monkeyRice > 0) {
         // 直接用本週/下週猴菇盤數計算（不讀 DOM，避免切換來源時讀到舊值而顯示 0 斤）
-        var _monkeyCooked = Math.ceil(q.monkeyRice * 120 * 5 / 3000 * (300 / 12));
-        var monkeyRawDisp = Math.ceil(_monkeyCooked * 110 / 108) + ' 斤';
+        var monkeyRawDisp = window.monkeyNeed(q.monkeyRice).raw + ' 斤';
         chips += chip('🍄 猴頭菇', monkeyRawDisp);
       }
     }
@@ -6480,7 +6529,7 @@ function recalcAll() {
     var zMince2     = totalZi2 > 0 ? Math.ceil(256 * 3 * zRatio2 * 37.5 / 600) : 0;
 
     var mHead2   = q.wontonFill*15 + triCookPots*2 + q.triNext*2 + q.dumpXC*2 + q.dumpHQFill*15 + q.minced*6 + chiliHeadCalc(window._overviewSource === 'nw' ? 'nw' : 'cur', q.mincedChili, q.minced).jin + zMushrHead2;
-    var mMince2  = q.wontonFill*28 + triCookPots*28 + q.dumpHQFill*36 + q.triNext*28 + zMince2 + ((window._overviewSource === 'nw' && window.getMinceDumplingBonus && window.getMinceDumplingBonus()) ? 56 : 0);
+    var mMince2  = q.wontonFill*28 + triCookPots*28 + q.dumpHQFill*36 + q.triNext*28 + zMince2 + ((window._overviewSource === 'nw' && window.getMinceDumplingBonus && window.getMinceDumplingBonus()) ? 50 : 0);
     var mRadish2 = triCookPots*10 + q.dumpXC*3 + q.triNext*10;
 
     // nw 模式時讀取庫存，優先使用本週預計剩快照（_curEstRem），已盤點則用盤點值
@@ -6507,9 +6556,10 @@ function recalcAll() {
     var invR2 = _getMainInv2('nw_inv_radish',    'inv_radish');
     var invZR2 = getVal('inv_zRadish');
 
-    var needH2 = Math.max(0, mHead2  - invH2);
-    var needM2 = Math.max(0, mMince2 - invM2);
-    var needR2 = Math.max(0, mRadish2 - invR2);
+    var _isCurB2 = window._overviewSource !== 'nw';
+    var needH2 = Math.max(0, mHead2  - invH2 - window.invPreAdd('inv_mushrHead', mHead2,  _isCurB2));
+    var needM2 = Math.max(0, mMince2 - invM2 - window.invPreAdd('inv_mince',     mMince2, _isCurB2));
+    var needR2 = Math.max(0, mRadish2 - invR2 - window.invPreAdd('inv_radish',   mRadish2, _isCurB2));
 
     // 粽子菜脯：仍需 = 需求計算結果的換算(zCaipoBox)，與主計算同步
     var zCaipoLiang2 = totalZi2 > 0 ? Math.ceil(352 * 3 * zRatio2) : 0;
@@ -6521,7 +6571,7 @@ function recalcAll() {
     var items = [];
 
     // 各項目只在需求>0或庫存>0時顯示；全為0則隱藏
-    // 仍需換算：香菇頭→包(93斤/包)、碎肉→袋(70斤/袋)、菜脯→箱(15斤/箱)
+    // 仍需換算：香菇頭→包(93斤/包)、碎肉→袋(67斤/袋)、菜脯→箱(15斤/箱)
     if (needH2 > 0) {
       items.push({
         name: '🍄 香菇頭',
@@ -6538,7 +6588,7 @@ function recalcAll() {
         name: '🥩 碎肉',
         rows: [
           { label:'庫存', val: invM2+'斤' },
-          { label:'仍需', val: Math.ceil(needM2/70)+'袋', red: true }
+          { label:'仍需', val: Math.ceil(needM2/67)+'袋', red: true }
         ],
         ok: false
       });
@@ -7143,7 +7193,7 @@ function recalcDaily() {
   if (schedHasGleg)   recalcGlegSauce();
 }
 
-var INPUT_IDS = ['q_wonton','q_wonton_fill','inv_gleg_mushroom_left_inv','inv_gleg_powder_left_inv','inv_gleg_meat_left_inv','inv_gleg_glue_left_inv','inv_gleg_sauce_orig_left_inv','inv_gleg_sauce_spicy_left_inv','q_dumplings_xc','q_dumplings_hq','q_dumplings_hq_fill','q_minced','q_minced_chili','q_mushr_shred','q_curry','q_pepper_salt','q_triangle','q_gleg','q_gleg_times','q_gleg_powder_left','q_zongzi_d','q_zongzi_c','q_oily_rice','q_monkey_rice','inv_mushrHead','inv_mince','inv_radish','inv_soJiang','inv_gLegFill','inv_gLegFill_deduct','inv_zRadish','inv_mushroom','inv_mushroom_deduct','inv_redMeat','inv_redMeat_deduct','inv_whiteMeat','inv_whiteMeat_deduct','inv_corner','inv_corner_deduct','inv_chestnut','inv_chestnut_deduct','q_tri_left','q_tri_fry','q_tri_next','inv_wonton_frozen','inv_wonton_actual_fry','inv_wonton_cur_input','inv_wonton_next','inv_wonton_next2','inv_wonton_next3','inv_wonton_glue','rmk_gLegFill','rmk_zRadish','rmk_mushroom','rmk_redMeat','rmk_whiteMeat','rmk_corner','rmk_chestnut','rmk_riceTop','rmk_redShred','rmk_riceMushr','rmk_riceSource'];
+var INPUT_IDS = ['q_wonton','q_wonton_fill','inv_gleg_mushroom_left_inv','inv_gleg_powder_left_inv','inv_gleg_meat_left_inv','inv_gleg_glue_left_inv','inv_gleg_sauce_orig_left_inv','inv_gleg_sauce_spicy_left_inv','q_dumplings_xc','q_dumplings_hq','q_dumplings_hq_fill','q_minced','q_minced_chili','q_mushr_shred','q_curry','q_pepper_salt','q_triangle','q_gleg','q_gleg_times','q_gleg_powder_left','q_zongzi_d','q_zongzi_c','q_oily_rice','q_monkey_rice','inv_mushrHead','inv_mince','inv_radish','inv_soJiang','inv_gLegFill','inv_gLegFill_deduct','inv_zRadish','inv_mushroom','inv_mushroom_deduct','inv_redMeat','inv_redMeat_deduct','inv_whiteMeat','inv_whiteMeat_deduct','inv_corner','inv_corner_deduct','inv_chestnut','inv_chestnut_deduct','inv_zBanfanExtra','q_tri_left','q_tri_fry','q_tri_next','inv_wonton_frozen','inv_wonton_actual_fry','inv_wonton_cur_input','inv_wonton_next','inv_wonton_next2','inv_wonton_next3','inv_wonton_glue','rmk_gLegFill','rmk_zRadish','rmk_mushroom','rmk_redMeat','rmk_whiteMeat','rmk_corner','rmk_chestnut','rmk_riceTop','rmk_redShred','rmk_riceMushr','rmk_monkeyCooked','rmk_riceSource'];
 function saveInputs() {
   INPUT_IDS.forEach(function(id) {
     try { var el = document.getElementById(id); if (el) localStorage.setItem('inp_'+id, el.value); } catch(e){}
@@ -7170,8 +7220,8 @@ var NW_INPUT_IDS = [
   // 盤點庫存
   'nw_inv_mushrHead','nw_inv_mince','nw_inv_radish',
   'nw_inv_tri_left','nw_inv_tri_fry','nw_inv_tri_next',
-  'nw_inv_riceTop','nw_inv_redShred','nw_inv_riceMushr','nw_inv_riceSource','nw_inv_riceSourceExtra',
-  'nw_inv_gLegFill','nw_inv_mushroom','nw_inv_redMeat','nw_inv_whiteMeat','nw_inv_corner','nw_inv_chestnut',
+  'nw_inv_riceTop','nw_inv_redShred','nw_inv_riceMushr','nw_inv_monkeyCooked','nw_inv_riceSource','nw_inv_riceSourceExtra',
+  'nw_inv_gLegFill','nw_inv_mushroom','nw_inv_redMeat','nw_inv_whiteMeat','nw_inv_corner','nw_inv_chestnut','nw_inv_zBanfanExtra',
   'nw_inv_gLegFill_deduct','nw_inv_mushroom_deduct','nw_inv_redMeat_deduct','nw_inv_whiteMeat_deduct','nw_inv_corner_deduct','nw_inv_chestnut_deduct',
   'rmk_gLegFill','rmk_mushroom','rmk_redMeat','rmk_whiteMeat','rmk_corner','rmk_chestnut'
 ];
@@ -7285,6 +7335,23 @@ function syncCwDisplay() {
   })();
 }
 
+// ====== 盤點時機（泡料前／泡料後）======
+// 每週一會泡「下週」要用的料。盤點在泡料前＝上週剩的量，不含「這週要用、上週一已泡好」的量；
+// 泡料後＝已含。預設「泡料前」：計算本週時，把本週用量視為已備妥，預計剩即等於盤點值。
+window.getInvTiming = function(ckId) {
+  try { return localStorage.getItem('invtm_' + ckId) === 'post' ? 'post' : 'pre'; } catch(e) { return 'pre'; }
+};
+window.setInvTiming = function(ckId, v) {
+  try { localStorage.setItem('invtm_' + ckId, v === 'post' ? 'post' : 'pre'); } catch(e) {}
+  document.querySelectorAll('select[data-invtm="' + ckId + '"]').forEach(function(el){ el.value = window.getInvTiming(ckId); });
+  if (typeof recalcAll === 'function') recalcAll();
+};
+// 本週（cur 模式）計算時，額外視為已有庫存的量（＝本週用量）
+window.invPreAdd = function(ckId, thisWeekNeed, isCur) {
+  if (!isCur) return 0;
+  return window.getInvTiming(ckId) === 'pre' ? (thisWeekNeed || 0) : 0;
+};
+
 // ====== nw_inv_* 自動填入「預計剩」輔助函數 ======
 // 優先序：已盤點（invck_* 有記錄）> 預計剩（est_rem_* 顯示值）> 目前欄位值
 // 只在欄位未被使用者手動修改（無 _nwManualEdit flag）且未盤點鎖定時更新。
@@ -7327,6 +7394,11 @@ function _autoFillNwInvFromEstRem() {
   }
 }
 
+(function(){ var _f=function() {
+  ['inv_mushrHead','inv_mince','inv_radish'].forEach(function(id){
+    document.querySelectorAll('select[data-invtm="' + id + '"]').forEach(function(el){ el.value = window.getInvTiming(id); });
+  });
+}; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _f); else _f(); })();
 function saveNwInputs() {
   // 注意：不在此處呼叫 _autoFillNwInvFromEstRem()，避免每次儲存都改寫 nw_inv_tri_left 造成震盪
   // nw_inv_tri_left 的預計剩同步改由 setOverviewSource 切換時一次性處理
@@ -7577,7 +7649,7 @@ function buildDryGoodsSummaryText(totals, prefix) {
   var mHead = wontonFill*15 + triCookPots*2 + triNext*2 + dumpXC*2 +
               dumpHQFill*15 + minced*6 + chiliHeadCalc(p2 === 'nw' ? 'nw' : 'cur', mincedChili, minced).jin;
   // 碎肉需求(斤)
-  var mMince = wontonFill*28 + triCookPots*28 + dumpHQFill*36 + triNext*28 + ((p2 === 'nw' && window.getMinceDumplingBonus && window.getMinceDumplingBonus()) ? 56 : 0);
+  var mMince = wontonFill*28 + triCookPots*28 + dumpHQFill*36 + triNext*28 + ((p2 === 'nw' && window.getMinceDumplingBonus && window.getMinceDumplingBonus()) ? 50 : 0);
   // 菜脯需求(斤)
   var mRadish = triCookPots*10 + dumpXC*3 + triNext*10;
 
@@ -7630,9 +7702,10 @@ function buildDryGoodsSummaryText(totals, prefix) {
   var invM = _getInv('inv_mince',     'nw_inv_mince');
   var invR = _getInv('inv_radish',    'nw_inv_radish');
 
-  var needH = Math.max(0, mHead + zMushrHead - invH);
-  var needM = Math.max(0, mMince + zMince    - invM);
-  var needR = Math.max(0, mRadish             - invR);
+  var _isCurB3 = (_p !== 'nw');
+  var needH = Math.max(0, mHead + zMushrHead - invH - window.invPreAdd('inv_mushrHead', mHead + zMushrHead, _isCurB3));
+  var needM = Math.max(0, mMince + zMince    - invM - window.invPreAdd('inv_mince',     mMince + zMince,    _isCurB3));
+  var needR = Math.max(0, mRadish             - invR - window.invPreAdd('inv_radish',    mRadish,            _isCurB3));
   var dryParts = [];
   // 記錄哪些品項已盤點，用於摘要標註
   // 組 dryParts（需補項目）及 _dryCheckedLabel（已盤點標註，顯示在摘要末尾）
@@ -7644,7 +7717,7 @@ function buildDryGoodsSummaryText(totals, prefix) {
     _dryCheckedParts.push('香菇頭足夠');
   }
   if (needM > 0) {
-    var _mStr = '碎肉' + Math.ceil(needM/70) + '袋';
+    var _mStr = '碎肉' + Math.ceil(needM/67) + '袋';
     dryParts.push(_p === 'nw' && _invMChecked ? _mStr + '（已盤點）' : _mStr);
   } else if (_p === 'nw' && _invMChecked) {
     _dryCheckedParts.push('碎肉足夠');
@@ -7680,8 +7753,8 @@ function buildDryGoodsSummaryText(totals, prefix) {
     var bags = Math.floor(g / 5000);
     var remG = g % 5000;
     var remStr = remG > 0 ? _gts(remG) : '';
-    if (bags > 0 && remStr) return bags + '袋（5kg）+' + remStr;
-    if (bags > 0) return bags + '袋（5kg）';
+    if (bags > 0 && remStr) return bags + '小袋（5kg）+' + remStr;
+    if (bags > 0) return bags + '小袋（5kg）';
     return remStr;
   }
 
@@ -7743,7 +7816,7 @@ function buildDryGoodsSummaryText(totals, prefix) {
 
     // 猴頭菇
     if (monkeyRice > 0) {
-      var _monkeyRawJin = Math.ceil(Math.ceil(monkeyRice * 120 * 5 / 3000 * (300 / 12)) * 110 / 108);
+      var _monkeyRawJin = window.monkeyNeed(monkeyRice).raw;
       if (_monkeyRawJin > 0) oilyParts.push('猴頭菇：' + _monkeyRawJin + ' 斤');
     }
   }
@@ -7872,6 +7945,7 @@ function nwCalcTriangle() {
       ['nw_inv_corner',   'inv_corner'],
       ['nw_inv_chestnut', 'inv_chestnut'],
       ['nw_inv_gLegFill', 'inv_gLegFill'],
+      ['nw_inv_zBanfanExtra', 'inv_zBanfanExtra'],
     ];
     _zongziPairs.forEach(function(pair) {
       var nwEl = document.getElementById(pair[0]);
@@ -8266,10 +8340,10 @@ function recalcFryRice() {
   // 煮好的猴菇：依公式 monkeyPans * 120 * 5 / 3000 * (300/12)，無條件進位整數
   // 未處理猴菇需求：煮好猴菇總量 * 110 / 108，無條件進位整數
   (function() {
-    var cooked = Math.ceil(monkeyPans * 120 * 5 / 3000 * (300 / 12));
-    var rawJin = Math.ceil(cooked * 110 / 108);
+    var mn = window.monkeyNeed(monkeyPans);
+    var cooked = mn.cooked, rawJin = mn.raw;
     function s(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
-    s('fry-monkey-cooked-g', cooked + '');
+    s('fry-monkey-cooked-g', cooked + (mn.stock > 0 ? '（扣炒好 ' + mn.stock + ' 斤 → ' + mn.net + '）' : ''));
     s('fry-monkey-raw',      rawJin + ' 斤');
   })();
 
@@ -8428,8 +8502,7 @@ function recalcOilySeasoning() {
   }
   // fallback：直接算
   if (monkeyJin === 0 && monkeyPansS > 0) {
-    var cooked = Math.ceil(monkeyPansS * 120 * 5 / 3000 * (300 / 12));
-    monkeyJin = Math.ceil(cooked * 110 / 108);
+    monkeyJin = window.monkeyNeed(monkeyPansS).raw;
   }
 
   var monkeyJinEl = document.getElementById('or-monkey-jin-display');
@@ -8469,6 +8542,7 @@ function recalcOilySeasoning() {
     { id:'triangle',     label:'三角圓',         unit:'袋' },
     { id:'gleg',         label:'G腿',            unit:'鍋' },
     { id:'gleg_spicy',   label:'辣G腿',          unit:'鍋', hidden:true },
+    { id:'gleg_steak',   label:'G排',            unit:'鍋', hidden:true },
     { id:'zongzi_d',     label:'得來素粽子',     unit:'車' },
     { id:'zongzi_c',     label:'慈濟粽子',       unit:'車' },
     { id:'oily_rice',    label:'油飯',           unit:'盤' },
@@ -8494,6 +8568,23 @@ function recalcOilySeasoning() {
     { id:'dump_powder',        label:'水餃粉',       unit:'份' },
   ];
   window._PRODUCTS = PRODUCTS;
+  // G排：從當天G腿總鍋數中分出來的鍋數。當天全部是辣味 → 辣味G排；否則 → 原味G排
+  // T=G腿總鍋數、S=辣G腿鍋數、P=G排鍋數；回傳摘要字串（P<=0 回傳 null）
+  window._glegSteakStr = function(T, cn, S, P, unit) {
+    function r(x) { return Math.round((parseFloat(x) || 0) * 100) / 100; }
+    T = r(T); S = r(S); P = r(P); unit = unit || '鍋';
+    if (!(P > 0)) return null;
+    var out = [];
+    var rest = r(T - P);
+    if (S > 0 && S >= T) {
+      if (rest > 0) out.push('🌶️ 辣G腿' + rest + unit + (cn || ''));
+      out.push('🍖 辣味G排' + P + unit);
+    } else {
+      if (rest > 0) out.push('🍗 G腿 ' + rest + unit + (cn || '') + (S > 0 ? '《辣G腿' + S + unit + '》' : ''));
+      out.push('🍖 原味G排' + P + unit);
+    }
+    return out.join('、');
+  };
   // Ingredient formulas per product (unit, multiplier per 1 of product unit)
   // format: { name, base, unit, per } where 1 product unit = base of ingredient unit per 'per' product units
   var INGREDIENT_FORMULAS = {
@@ -8575,6 +8666,7 @@ function recalcOilySeasoning() {
   window._SCHD_KEY = SCHD_KEY;
 
   function schLoad() {
+    if (window.__atlRunning) return; // 自動三角圓重算中：保留記憶體內的暫時修改，避免被 localStorage 舊資料覆蓋
     try { schedData = JSON.parse(localStorage.getItem(SCHD_KEY) || '{}'); } catch(e){ schedData={}; }
     window._schedData = schedData;
   }
@@ -8945,7 +9037,7 @@ function recalcOilySeasoning() {
     (function() {
       var oilyMap = [
         ['inv_riceTop','nw_inv_riceTop'],['inv_redShred','nw_inv_redShred'],
-        ['inv_riceMushr','nw_inv_riceMushr'],['inv_riceSource','nw_inv_riceSource'],
+        ['inv_riceMushr','nw_inv_riceMushr'],['inv_monkeyCooked','nw_inv_monkeyCooked'],['inv_riceSource','nw_inv_riceSource'],
         ['inv_riceSourceExtra','nw_inv_riceSourceExtra']
       ];
       // 判斷油飯庫存是否已盤點完成（群組）
@@ -8981,7 +9073,8 @@ function recalcOilySeasoning() {
       var zMap = [
         ['inv_gLegFill','nw_inv_gLegFill'],['inv_mushroom','nw_inv_mushroom'],
         ['inv_redMeat','nw_inv_redMeat'],['inv_whiteMeat','nw_inv_whiteMeat'],
-        ['inv_corner','nw_inv_corner'],['inv_chestnut','nw_inv_chestnut']
+        ['inv_corner','nw_inv_corner'],['inv_chestnut','nw_inv_chestnut'],
+        ['inv_zBanfanExtra','nw_inv_zBanfanExtra']
       ];
       var zChecked = false;
       try {
@@ -9229,6 +9322,13 @@ function recalcOilySeasoning() {
     return '';
   }
 
+  // 休息日：週六日 或 台灣國定假日（行憲紀念日等）。傳入 Date 物件。
+  window._twOff = function(d) {
+    var wd = d.getDay();
+    if (wd === 0 || wd === 6) return true;
+    return !!getTaiwanHolidayLabel(fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate()));
+  };
+
   // Calculate ingredient totals from items list
   function calcIngredients(items) {
     var totals = {}; // name+unit -> { name, unit, total }
@@ -9321,8 +9421,31 @@ function recalcOilySeasoning() {
     var todayKey = fmtDate(now.getFullYear(), now.getMonth()+1, now.getDate());
     var totals = calcWeekSummary(weekDateList);
     var parts = [];
+    // 本週有G排時：G腿／G排依口味拆開統計（原味G腿、辣G腿、原味G排、辣G排）
+    var glegSplit = null;
+    if ((totals['gleg_steak'] || 0) > 0) {
+      glegSplit = { oG: 0, sG: 0, oS: 0, sS: 0 };
+      weekDateList.forEach(function(di) {
+        var rec = schedData[di.key];
+        if (!rec || !rec.items) return;
+        function q(prod) { var x = rec.items.find(function(it){ return it.prod === prod; }); return x ? (parseFloat((x.actualQty != null) ? x.actualQty : x.qty) || 0) : 0; }
+        var T = q('gleg'), S = q('gleg_spicy'), P = Math.min(q('gleg_steak'), T);
+        if (T <= 0) return;
+        if (S > 0 && S >= T) { glegSplit.sG += T - P; glegSplit.sS += P; }
+        else { glegSplit.sG += S; glegSplit.oS += P; glegSplit.oG += Math.max(0, T - S - P); }
+      });
+    }
+    function chip(label, v, unit) { return label + ' <strong style="color:var(--red)">' + (Math.round(v * 100) / 100) + '</strong><span style="color:var(--ink3)">' + unit + '</span>'; }
     PRODUCTS.forEach(function(p) {
       if (p.noWeekSummary) return;
+      if (glegSplit && (p.id === 'gleg_spicy' || p.id === 'gleg_steak')) return;
+      if (glegSplit && p.id === 'gleg') {
+        if (glegSplit.oG > 0) parts.push(chip('G腿（原味）', glegSplit.oG, p.unit));
+        if (glegSplit.sG > 0) parts.push(chip('辣G腿', glegSplit.sG, p.unit));
+        if (glegSplit.oS > 0) parts.push(chip('G排（原味）', glegSplit.oS, p.unit));
+        if (glegSplit.sS > 0) parts.push(chip('辣G排', glegSplit.sS, p.unit));
+        return;
+      }
       if ((totals[p.id] || 0) > 0) parts.push(p.label + ' <strong style="color:var(--red)">' + window.zq(p.id, totals[p.id]) + '</strong><span style="color:var(--ink3)">' + p.unit + '</span>');
     });
     var wkStart = weekDateList[0].key.slice(5).replace('-','/');
@@ -9503,7 +9626,7 @@ function recalcOilySeasoning() {
     var pp = String(dateKey).split('-');
     var dt = new Date(parseInt(pp[0],10), parseInt(pp[1],10)-1, parseInt(pp[2],10));
     var wdx = dt.getDay();
-    if (wdx === 0 || wdx === 6) return false;
+    if (window._twOff(dt)) return false;
     for (var k = 1; k <= wdx; k++) {
       var t = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - (wdx - k));
       var tk = t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' + String(t.getDate()).padStart(2,'0');
@@ -9561,7 +9684,7 @@ function recalcOilySeasoning() {
     // 摘要
     if (hasItems) {
       html += '<span class="sched-summary">';
-      var normalItems = dayRec.items.filter(function(it){ return it.prod !== 'fry_triangle_fill' && it.prod !== 'fry_triangle' && it.prod !== 'gleg_spicy'; });
+      var normalItems = dayRec.items.filter(function(it){ return it.prod !== 'fry_triangle_fill' && it.prod !== 'fry_triangle' && it.prod !== 'gleg_spicy' && it.prod !== 'gleg_steak'; });
       var spicyGlegItemBuild = dayRec.items.find(function(it){ return it.prod === 'gleg_spicy'; });
       var PROD_EMOJI_BUILD = {
         wonton:             '🥟',
@@ -9604,6 +9727,13 @@ function recalcOilySeasoning() {
         var cn = (pQty != aQty) ? '(原'+window.zq(it.prod,pQty)+'改'+window.zq(it.prod,aQty)+')' : '';
         var emoji = PROD_EMOJI_BUILD[it.prod] ? PROD_EMOJI_BUILD[it.prod]+' ' : '';
         var spicyStrBuild = '';
+        if (it.prod === 'gleg') {
+          var stkB = dayRec.items.find(function(x){ return x.prod === 'gleg_steak'; });
+          if (stkB) {
+            var stkStrB = window._glegSteakStr(aQty, cn, spicyGlegItemBuild ? ((spicyGlegItemBuild.actualQty != null) ? spicyGlegItemBuild.actualQty : spicyGlegItemBuild.qty) : 0, (stkB.actualQty != null) ? stkB.actualQty : stkB.qty, p ? p.unit : '鍋');
+            if (stkStrB) return redNums(stkStrB);
+          }
+        }
         if (it.prod === 'gleg' && spicyGlegItemBuild) {
           var spQtyBuild = (spicyGlegItemBuild.actualQty != null) ? spicyGlegItemBuild.actualQty : spicyGlegItemBuild.qty;
           if (parseFloat(spQtyBuild) > 0 && parseFloat(spQtyBuild) === parseFloat(aQty)) {
@@ -9613,7 +9743,9 @@ function recalcOilySeasoning() {
         }
         return redNums(emoji+(p?p.label:it.prod) + ' ' + window.zq(it.prod,aQty) + (p?p.unit:'') + cn + spicyStrBuild);
       });
-      summaryRanked = summaryRanked.map(function(str, i){ return { r: (normalItems[i].prod === 'egg_crepe') ? 9999 : (normalItems[i].prod === 'fried_mushr') ? window.schedProdRank('triangle') + 0.3 : window.schedProdRank(normalItems[i].prod), s: str }; }); // 蛋餅皮固定顯示在最後
+      // 當週第一個工作日且當天有餛飩 → 餛飩、煮餛飩漿、切香菜 固定排在最前面
+      var wontonFirstDay = (typeof isWontonWeekFirstWorkday === 'function' && isWontonWeekFirstWorkday(dateKey) && typeof getWontonQtyOnDay === 'function' && getWontonQtyOnDay(dateKey) > 0);
+      summaryRanked = summaryRanked.map(function(str, i){ return { r: (wontonFirstDay && normalItems[i].prod === 'wonton') ? -2 : (normalItems[i].prod === 'egg_crepe') ? 9999 : (normalItems[i].prod === 'fried_mushr') ? window.schedProdRank('triangle') + 0.3 : window.schedProdRank(normalItems[i].prod), s: str }; }); // 蛋餅皮固定顯示在最後
       var sjyLabel = (typeof getSanJiaoYuanLabel === 'function') ? getSanJiaoYuanLabel(dateKey) : '';
       if (sjyLabel) summaryRanked.push({ r: window.schedProdRank('triangle') + 0.4, s: redNums(sjyLabel) });
       var zprLabel = (typeof getZongziPrepLabel === 'function') ? getZongziPrepLabel(dateKey, 'zha') : '';
@@ -9627,9 +9759,15 @@ function recalcOilySeasoning() {
       var monkeyPrepLabel = (typeof getMonkeyPrepLabel === 'function') ? getMonkeyPrepLabel(dateKey) : '';
       if (monkeyPrepLabel) summaryRanked.push({ r: (zprLabel ? window.schedProdRank('triangle') + 0.46 : window.schedProdRank('monkey_rice') + 0.41), s: redNums(monkeyPrepLabel) });
       var wontonSlurryLabel = (typeof getWontonSlurryPrepLabel === 'function') ? getWontonSlurryPrepLabel(dateKey) : '';
-      if (wontonSlurryLabel) summaryRanked.push({ r: window.schedProdRank('wonton') + 0.4, s: redNums(wontonSlurryLabel) });
+      if (wontonSlurryLabel) summaryRanked.push({ r: wontonFirstDay ? -1.9 : window.schedProdRank('wonton') + 0.4, s: redNums(wontonSlurryLabel) });
+      var gingerPrepLabel = (typeof getGingerPrepLabel === 'function') ? getGingerPrepLabel(dateKey) : '';
+      if (gingerPrepLabel) summaryRanked.push({ r: window.schedProdRank('soup_refill') + 0.3, s: redNums(gingerPrepLabel) });
       var sugarWaterLabel = (typeof getSugarWaterPrepLabel === 'function') ? getSugarWaterPrepLabel(dateKey) : '';
       if (sugarWaterLabel) summaryRanked.push({ r: window.schedProdRank('wonton') + 0.45, s: redNums(sugarWaterLabel) });
+      var spicyThawLabel = (typeof getSpicySauceThawLabel === 'function') ? getSpicySauceThawLabel(dateKey) : '';
+      if (spicyThawLabel) summaryRanked.push({ r: 10001, s: redNums(spicyThawLabel) }); // 排程最後
+      var sesameThawLabel = (typeof getSesameGingerThawLabel === 'function') ? getSesameGingerThawLabel(dateKey) : '';
+      if (sesameThawLabel) summaryRanked.push({ r: 10002, s: redNums(sesameThawLabel) }); // 排程最後
       var summaryParts = summaryRanked.map(function(o, i){ return { o: o, i: i }; })
         .sort(function(a, b){ return (a.o.r - b.o.r) || (a.i - b.i); })
         .map(function(x){ return x.o.s; });
@@ -9652,8 +9790,14 @@ function recalcOilySeasoning() {
       if (monkeyPrepLabelNI) noItemParts.push(redNumsNI(monkeyPrepLabelNI));
       var wontonSlurryLabelNI = (typeof getWontonSlurryPrepLabel === 'function') ? getWontonSlurryPrepLabel(dateKey) : '';
       if (wontonSlurryLabelNI) noItemParts.push(redNumsNI(wontonSlurryLabelNI));
+      var gingerPrepLabelNI = (typeof getGingerPrepLabel === 'function') ? getGingerPrepLabel(dateKey) : '';
+      if (gingerPrepLabelNI) noItemParts.push(redNumsNI(gingerPrepLabelNI));
       var zprTailNI = (typeof getZongziPrepLabel === 'function') ? getZongziPrepLabel(dateKey, 'tail') : '';
       if (zprTailNI) noItemParts.push(redNumsNI(zprTailNI)); // 放最後
+      var spicyThawLabelNI = (typeof getSpicySauceThawLabel === 'function') ? getSpicySauceThawLabel(dateKey) : '';
+      if (spicyThawLabelNI) noItemParts.push(redNumsNI(spicyThawLabelNI)); // 排程最後
+      var sesameThawLabelNI = (typeof getSesameGingerThawLabel === 'function') ? getSesameGingerThawLabel(dateKey) : '';
+      if (sesameThawLabelNI) noItemParts.push(redNumsNI(sesameThawLabelNI)); // 排程最後
       if (noItemParts.length > 0) {
         html += '<span class="sched-summary">' + window.schedJoinItems(noItemParts, true) + '</span>';
       }
@@ -9689,6 +9833,9 @@ function recalcOilySeasoning() {
     html += '</div>';
 
     // 各品項面板佔位
+    // 當週第一個工作日且有餛飩 → 餛飩斤兩面板排在最前面（與摘要排程順序一致）
+    var wontonPanelFirst = (typeof isWontonWeekFirstWorkday === 'function' && isWontonWeekFirstWorkday(dateKey) && typeof getWontonQtyOnDay === 'function' && getWontonQtyOnDay(dateKey) > 0);
+    if (wontonPanelFirst) html += '<div id="sched-wonton-recipe-' + dateKey + '"></div>';
     html += '<div id="sched-gleg-powder-' + dateKey + '"></div>';
     html += '<div id="sched-soup-refill-' + dateKey + '"></div>';
     html += '<div id="sched-oily-prep-' + dateKey + '"></div>';
@@ -9717,7 +9864,7 @@ function recalcOilySeasoning() {
     html += '<div id="sched-zongzi-drysea-' + dateKey + '"></div>';
     html += '<div id="sched-zongzi-drysea-manual-' + dateKey + '"></div>';
     html += '<div id="sched-oily-redshred-' + dateKey + '"></div>';
-    html += '<div id="sched-wonton-recipe-' + dateKey + '"></div>';
+    if (!wontonPanelFirst) html += '<div id="sched-wonton-recipe-' + dateKey + '"></div>';
     html += '<div id="sched-sesame-monkey-' + dateKey + '"></div>';
     html += '<div id="sched-gleg-sauce-prep-' + dateKey + '"></div>';
 
@@ -9998,6 +10145,10 @@ function recalcOilySeasoning() {
     if (!el) return;
     // 只顯示餛飩（包）的配方斤兩；餛飩料（鍋）不顯示任何斤兩資料
     var wontonItem = items && items.find(function(it){ return it.prod === 'wonton' && parseFloat(it.qty) > 0; });
+    // 下週第一個工作日有餛飩 → 本週六日不顯示斤兩（改在該工作日顯示）
+    if (typeof isWeekendBeforeWontonWeekStart === 'function' && isWeekendBeforeWontonWeekStart(dateKey)) { el.innerHTML = ''; return; }
+    // 國定假日且前一天是工作日 → 斤兩改在前一天顯示
+    if (typeof isHolidayWithWorkdayBefore === 'function' && isHolidayWithWorkdayBefore(dateKey)) { el.innerHTML = ''; return; }
     var wontonQty = 0;
     var isPrepDay = false; // 當天本身無餛飩，但下一個工作日有 → 視為煮餛飩漿的前一天，仍顯示配方供備料
     if (wontonItem) {
@@ -10856,7 +11007,7 @@ function recalcOilySeasoning() {
       for (var i = 0; i < 14; i++) {
         d.setDate(d.getDate() + 1);
         var wd = d.getDay();
-        if (wd !== 0 && wd !== 6) {
+        if (!window._twOff(d)) {
           return fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
         }
       }
@@ -10899,7 +11050,7 @@ function recalcOilySeasoning() {
 
     // 單鍋固定配方
     var SR = [
-      { name:'鹽',     val: 1,   unit:'斤' },
+      { name:'鹽',     val: 1,   unit:'斤', text:'1斤10兩', note:'備註：鹽原本是1斤，改為800 g' }, // 原 1 斤，改 800 g（25.6 兩，進位 10 兩）
       { name:'鮮味多', val: 4,   unit:'兩' },
       { name:'味琳',   val: 0.5, unit:'斤' },
       { name:'麻油薑', val: 1,   unit:'kg' },
@@ -10914,7 +11065,10 @@ function recalcOilySeasoning() {
     SR.forEach(function(item) {
       var v = item.val;
       var disp;
-      if (item.unit === '兩' && CONDIMENT_PACK_CFG[item.name]) {
+      if (item.text) {
+        disp = '<div style="font-size:13px;font-weight:700;color:#e65100">' + item.text + '</div>'
+          + (item.note ? '<div style="font-size:10px;color:#b45309">' + item.note + '</div>' : '');
+      } else if (item.unit === '兩' && CONDIMENT_PACK_CFG[item.name]) {
         var d = condimentDisplayDual(item.name, v, null);
         var sub = d.sub ? '<div style="font-size:10px;color:#b45309">' + d.sub + '</div>' : '';
         disp = '<div style="font-size:13px;font-weight:700;color:#e65100">' + d.main + '</div>' + sub;
@@ -11775,7 +11929,7 @@ function recalcOilySeasoning() {
       for (var i = 1; i <= 14; i++) {
         d.setDate(d.getDate() - 1);
         var wd = d.getDay();
-        if (wd === 0 || wd === 6) continue;
+        if (window._twOff(d)) continue;
         found++;
         if (found === 2) return fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
       }
@@ -12291,7 +12445,7 @@ function recalcOilySeasoning() {
       for (var i = 1; i <= 7; i++) {
         d.setDate(d.getDate() - 1);
         var wd = d.getDay();
-        if (wd !== 0 && wd !== 6) return fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
+        if (!window._twOff(d)) return fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
       }
       return null;
     }
@@ -12355,17 +12509,18 @@ function recalcOilySeasoning() {
 
       var caipoOrigG = Z_SEA_DATA.caipo.total * (ratio * 3) * Z_L;
       var stockG     = isFirstDay ? (getV('inv_gLegFill') * Z_TJ) : 0;
-      var caipoNeedG = Math.max(0, caipoOrigG - stockG);
+      var _bfx       = zBanfanExtraCalc(isFirstDay ? getV('inv_zBanfanExtra') : 0); // 粽子拌飯醬加量（僅第一天計入）
+      var caipoNeedG = Math.max(0, caipoOrigG - stockG) + _bfx.caipoG;
 
       var mushroomOrigG      = Z_SEA_DATA.mushroom.total * (ratio * 2) * Z_L;
       var caipoMushroomOrigG = caipoOrigG * caipoMushroomRatio;
       var caipoMushroomNeedG = caipoNeedG * caipoMushroomRatio;
-      var mushroomAdjG       = mushroomOrigG - caipoMushroomOrigG + caipoMushroomNeedG;
+      var mushroomAdjG       = mushroomOrigG - caipoMushroomOrigG + caipoMushroomNeedG + _bfx.dMush;
 
-      var mushrPots  = Math.ceil(mushroomAdjG / (Z_SEA_DATA.mushroom.total * Z_L));
-      var caipoPots  = Math.ceil(caipoNeedG   / (Z_SEA_DATA.caipo.total   * Z_L));
+      var mushrPots  = Math.ceil((mushroomAdjG - _bfx.mushG) / (Z_SEA_DATA.mushroom.total * Z_L));
+      var caipoPots  = Math.ceil((caipoNeedG - _bfx.caipoG) / (Z_SEA_DATA.caipo.total   * Z_L));
       var banfanPots = Math.ceil(ratio * Z_SEA_DATA.banfan.pot);
-      var banfanTotalG = Z_SEA_DATA.banfan.total * (ratio * 2) * Z_L;
+      var banfanTotalG = Z_SEA_DATA.banfan.total * (ratio * 2) * Z_L + _bfx.extraG;
 
       // 回傳 g：品項佔比 × 本次總g ÷ 鍋數
       var mushrHead = Z_SEA_DATA.mushroom.items.find(function(i){ return i.name === '香菇頭'; });
@@ -12388,6 +12543,7 @@ function recalcOilySeasoning() {
 
       var stockNote = (isFirstDay && stockG > 0)
         ? '（菜脯料庫存 ' + (stockG / Z_TJ) + ' 斤已扣除）' : '';
+      if (_bfx.extraG > 0) stockNote += '（含粽子拌飯醬加量 ' + (_bfx.extraG / Z_TJ) + ' 斤）';
       var gmCaipo  = caipoItems.find(function(i){ return i.name === '甘草粉'; });
       var gmBanfan = banfanItems.find(function(i){ return i.name === '甘草粉'; });
 
@@ -12551,22 +12707,23 @@ function recalcOilySeasoning() {
 
       var caipoOrigG = Z_SEA_DATA.caipo.total * (ratio * 3) * Z_L;
       var stockG     = isFirstZongziDay ? (getV('inv_gLegFill') * Z_TJ) : 0;
-      var caipoNeedG = Math.max(0, caipoOrigG - stockG);
+      var _bfx       = zBanfanExtraCalc(isFirstZongziDay ? getV('inv_zBanfanExtra') : 0); // 粽子拌飯醬加量（僅第一天計入）
+      var caipoNeedG = Math.max(0, caipoOrigG - stockG) + _bfx.caipoG;
 
       var mushroomOrigG      = Z_SEA_DATA.mushroom.total * (ratio * 2) * Z_L;
       var caipoMushroomOrigG = caipoOrigG * caipoMushroomRatio;
       var caipoMushroomNeedG = caipoNeedG * caipoMushroomRatio;
-      var mushroomAdjG       = mushroomOrigG - caipoMushroomOrigG + caipoMushroomNeedG;
+      var mushroomAdjG       = mushroomOrigG - caipoMushroomOrigG + caipoMushroomNeedG + _bfx.dMush;
 
-      var mushrPots  = Math.ceil(mushroomAdjG / (Z_SEA_DATA.mushroom.total * Z_L));
-      var caipoPots  = Math.ceil(caipoNeedG   / (Z_SEA_DATA.caipo.total   * Z_L));
+      var mushrPots  = Math.ceil((mushroomAdjG - _bfx.mushG) / (Z_SEA_DATA.mushroom.total * Z_L));
+      var caipoPots  = Math.ceil((caipoNeedG - _bfx.caipoG) / (Z_SEA_DATA.caipo.total   * Z_L));
       var banfanPots = Math.ceil(ratio * Z_SEA_DATA.banfan.pot);
-      var banfanTotalG = Z_SEA_DATA.banfan.total * (ratio * 2) * Z_L;
+      var banfanTotalG = Z_SEA_DATA.banfan.total * (ratio * 2) * Z_L + _bfx.extraG;
 
       // ── 香椿醬（1鍋/48盤）──
       var xiangchunData = Z_SEA_DATA.xiangchun;
       var xiangchunPots = Math.ceil(ratio * xiangchunData.pot);
-      var xiangchunTotalG = xiangchunData.total * (ratio * 1) * Z_L;
+      var xiangchunTotalG = xiangchunData.total * (ratio * 1) * Z_L + _bfx.xiangG;
       function xp(name) {
         var it = xiangchunData.items.find(function(i){ return i.name === name; });
         return (it && xiangchunPots > 0)
@@ -12668,7 +12825,7 @@ function recalcOilySeasoning() {
       for (var i = 1; i <= 14; i++) {
         d.setDate(d.getDate() - 1);
         var wd = d.getDay();
-        if (wd === 0 || wd === 6) continue;
+        if (window._twOff(d)) continue;
         found++;
         if (found === 2) return fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
       }
@@ -12810,7 +12967,7 @@ function recalcOilySeasoning() {
       for (var i = 1; i <= 7; i++) {
         d.setDate(d.getDate() - 1);
         var wd = d.getDay();
-        if (wd !== 0 && wd !== 6) return fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
+        if (!window._twOff(d)) return fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
       }
       return null;
     }
@@ -12870,6 +13027,14 @@ function recalcOilySeasoning() {
       days.forEach(function(di) { weekTotalOily += di.oily; weekTotalMonkey += di.monkey; });
       var weekTotalPans = weekTotalOily + weekTotalMonkey;
       var weekTotalBags = weekTotalPans * 13.5 / 48;
+      // 與「油飯斤兩管理」頁相同：拌飯醬加量放大比例、飯上料扣庫存縮放比例（以當週油飯總盤數計算）
+      var wkRatios = _oilyRatios(weekTotalOily, weekTotalMonkey);
+      var extraBackRatio = wkRatios.extraBackRatio;
+      var topRatio = wkRatios.topRatio;
+      function amtStr(item, qty) {
+        if (item.unit === '包') return Math.ceil(qty) + ' 包';
+        return toJinDisplay(qty, item.unit, true);
+      }
 
       // 計算當週油飯所需菜脯料（兩，無條件進位整兩）
       var caipoBaseItem = riceData.find(function(i){ return i.name === '菜脯料' && i.sauce; });
@@ -12939,9 +13104,7 @@ function recalcOilySeasoning() {
         // ── 拌料醬用量（沙拉油以外） ──
         h += '<div style="margin-top:4px"><b>🥣 拌料醬</b>　';
         sauceItems.forEach(function(item) {
-          var qty = item.base * dayBags;
-          var liang = (item.unit === '斤') ? Math.ceil(qty) * 16 : Math.ceil(qty);
-          h += item.name + ' ' + jl(liang) + '　';
+          h += item.name + ' ' + amtStr(item, item.base * dayBags * extraBackRatio) + '　';
         });
         h = h.replace(/　$/, '');
         h += '</div>';
@@ -12950,17 +13113,15 @@ function recalcOilySeasoning() {
         var mixItemsNoGinger = mixItems.filter(function(i){ return i.name !== '薑汁'; });
         h += '<div><b>🍚 拌飯醬額外（香菇頭絲/紅糟肉絲/香菇絲/薑汁）</b>　';
         mixItemsNoGinger.forEach(function(item) {
-          var qty = item.base * dayBags;
-          var liang = (item.unit === '斤') ? Math.ceil(qty) * 16 : Math.ceil(qty);
-          h += item.name + ' ' + jl(liang) + '　';
+          h += item.name + ' ' + amtStr(item, item.base * dayBags * extraBackRatio) + '　';
         });
         // 薑汁合計（拌飯醬+飯上料）
         var rdGingerItem  = riceData.find(function(i){ return i.name === '薑汁' && i.mix; });
         var topGingerItem = oilyTopData.find(function(i){ return i.name === '薑汁'; });
         var rdGingerBase   = rdGingerItem  ? rdGingerItem.base  : 16;
         var topGingerBase  = topGingerItem ? topGingerItem.base : 8;
-        var mixGingerLiang = Math.ceil(rdGingerBase  * dayBags);
-        var topGingerLiang = Math.ceil(topGingerBase * dayOilyBags);
+        var mixGingerLiang = Math.ceil(rdGingerBase  * dayBags * extraBackRatio);
+        var topGingerLiang = Math.ceil(topGingerBase * dayOilyBags * topRatio);
         var gingerItemEl    = document.getElementById('ginger-base-jin');
         var sesameItemEl    = document.getElementById('ginger-base-oil');
         var gingerBaseRatio = parseFloat(gingerItemEl  ? gingerItemEl.value  : 13) || 13;
@@ -12976,10 +13137,8 @@ function recalcOilySeasoning() {
 
         // ── 飯上料用量（拌料醬除外）── 只用油飯（非猴菇）袋數
         h += '<div><b>🍽 飯上料</b>　';
-        topItems.forEach(function(item) {
-          var qty = item.base * dayOilyBags;
-          var liang = (item.unit === '斤') ? Math.ceil(qty) * 16 : Math.ceil(qty);
-          h += item.name + ' ' + jl(liang) + '　';
+        oilyTopData.forEach(function(item) {
+          h += item.name + ' ' + amtStr(item, item.base * dayOilyBags * topRatio) + '　';
         });
         h = h.replace(/　$/, '');
         h += '</div>';
@@ -12992,11 +13151,12 @@ function recalcOilySeasoning() {
 
         // ── 猴菇用量（僅猴菇荷葉油飯有盤數時顯示） ──
         if (dayInfo.monkey > 0) {
-          var monkeyCooked = Math.ceil(dayInfo.monkey * 120 * 5 / 3000 * (300 / 12));
-          var monkeyRawJin = Math.ceil(monkeyCooked * 110 / 108);
+          var _mnD = window.monkeyNeed(dayInfo.monkey);
+          var monkeyCooked = _mnD.cooked;
+          var monkeyRawJin = _mnD.raw;
           h += '<div style="margin-top:2px"><b>🌿 猴菇用量</b>　';
           h += '未處理猴菇需求 <span style="color:var(--red);font-weight:700">' + monkeyRawJin + ' 斤</span>';
-          h += '　<span style="font-size:11px;color:var(--ink3)">（煮好 ' + monkeyCooked + ' 斤，' + dayInfo.monkey + ' 盤）</span>';
+          h += '　<span style="font-size:11px;color:var(--ink3)">（煮好 ' + monkeyCooked + ' 斤' + (_mnD.stock > 0 ? '，扣炒好荷葉猴菇 ' + _mnD.stock + ' 斤' : '') + '，' + dayInfo.monkey + ' 盤）</span>';
           h += '</div>';
 
           // ── 猴頭菇調味料 ──
@@ -13129,7 +13289,7 @@ function recalcOilySeasoning() {
       for (var i = 0; i < 14; i++) {
         d.setDate(d.getDate() - 1);
         var wd = d.getDay();
-        if (wd !== 0 && wd !== 6) {
+        if (!window._twOff(d)) {
           var prevWdKey = fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
           var prevRec = schedData[prevWdKey] || { items:[], note:'' };
           if (prevRec.items && prevRec.items.find(function(x){ return x.prod === 'soup_refill' && parseFloat(x.qty) > 0; })) {
@@ -13224,7 +13384,7 @@ function recalcOilySeasoning() {
         var sumEl = h.querySelector('.sched-summary');
         if (sumEl) sumEl.remove();
         var rec = schedData[dk] || { items:[] };
-        var normItems = (rec.items || []).filter(function(it){ return it.prod !== 'fry_triangle_fill' && it.prod !== 'fry_triangle' && it.prod !== 'gleg_spicy'; });
+        var normItems = (rec.items || []).filter(function(it){ return it.prod !== 'fry_triangle_fill' && it.prod !== 'fry_triangle' && it.prod !== 'gleg_spicy' && it.prod !== 'gleg_steak'; });
         var spicyGlegItemRS = (rec.items || []).find(function(it){ return it.prod === 'gleg_spicy'; });
         normItems = normItems.filter(function(it){ return it.prod !== 'egg_crepe'; }).concat(normItems.filter(function(it){ return it.prod === 'egg_crepe'; })); // 蛋餅皮排最後
         var parts = normItems.map(function(it){
@@ -13233,6 +13393,13 @@ function recalcOilySeasoning() {
           var aQty = (it.actualQty  != null) ? it.actualQty  : it.qty;
           var cn   = (pQty != aQty) ? '(原'+window.zq(it.prod,pQty)+'改'+window.zq(it.prod,aQty)+')' : '';
           var spicyStrRS = '';
+          if (it.prod === 'gleg') {
+            var stkR = (rec.items || []).find(function(x){ return x.prod === 'gleg_steak'; });
+            if (stkR) {
+              var stkStrR = window._glegSteakStr(aQty, cn, spicyGlegItemRS ? ((spicyGlegItemRS.actualQty != null) ? spicyGlegItemRS.actualQty : spicyGlegItemRS.qty) : 0, (stkR.actualQty != null) ? stkR.actualQty : stkR.qty, p ? p.unit : '鍋');
+              if (stkStrR) return stkStrR;
+            }
+          }
           if (it.prod === 'gleg' && spicyGlegItemRS) {
             var spQtyRS = (spicyGlegItemRS.actualQty != null) ? spicyGlegItemRS.actualQty : spicyGlegItemRS.qty;
             if (parseFloat(spQtyRS) > 0 && parseFloat(spQtyRS) === parseFloat(aQty)) {
@@ -13252,8 +13419,11 @@ function recalcOilySeasoning() {
         if (oilyL) parts.push(oilyL);
         var monkeyL= (typeof getMonkeyPrepLabel === 'function') ? getMonkeyPrepLabel(dk) : '';
         if (monkeyL) parts.push(monkeyL);
+        var gingerL = (typeof getGingerPrepLabel === 'function') ? getGingerPrepLabel(dk) : '';
+        if (gingerL) parts.push(gingerL);
         (function(){ var ei = normItems.findIndex(function(it){return it.prod==='egg_crepe';}); if (ei >= 0 && ei < parts.length) { var ep = parts.splice(ei,1)[0]; parts.push(ep); } })();
         (function(){ var tl = (typeof getZongziPrepLabel === 'function') ? getZongziPrepLabel(dk, 'tail') : ''; if (tl) parts.push(tl); })(); // 醃粽子料、備粽子料、調味料放最後
+        (function(){ var sp = (typeof getSpicySauceThawLabel === 'function') ? getSpicySauceThawLabel(dk) : ''; if (sp) parts.push(sp); var sg = (typeof getSesameGingerThawLabel === 'function') ? getSesameGingerThawLabel(dk) : ''; if (sg) parts.push(sg); })(); // G腿辣醬退冰、麻油薑退冰放最後
         if (parts.length > 0) {
           var icon = h.querySelector('.sched-toggle-icon');
           var sum  = document.createElement('span');
@@ -13290,7 +13460,7 @@ function recalcOilySeasoning() {
         var sum = document.createElement('span');
         sum.className = 'sched-summary';
         sum.setAttribute('data-autoshrink', '');
-        var normItems2 = dayRec.items.filter(function(it){ return it.prod !== 'fry_triangle_fill' && it.prod !== 'fry_triangle' && it.prod !== 'gleg_spicy'; });
+        var normItems2 = dayRec.items.filter(function(it){ return it.prod !== 'fry_triangle_fill' && it.prod !== 'fry_triangle' && it.prod !== 'gleg_spicy' && it.prod !== 'gleg_steak'; });
         var spicyGlegItem2 = dayRec.items.find(function(it){ return it.prod === 'gleg_spicy'; });
         var autoItems2 = dayRec.items.filter(function(it){ return it.prod === 'fry_triangle_fill' || it.prod === 'fry_triangle'; });
         var PROD_EMOJI = {
@@ -13331,6 +13501,13 @@ function recalcOilySeasoning() {
           var cn2 = (pQty2 != aQty2) ? '(原'+window.zq(it.prod,pQty2)+'改'+window.zq(it.prod,aQty2)+')' : '';
           var emoji = PROD_EMOJI[it.prod] ? PROD_EMOJI[it.prod]+' ' : '';
           var spicyStr2 = '';
+          if (it.prod === 'gleg') {
+            var stk2 = dayRec.items.find(function(x){ return x.prod === 'gleg_steak'; });
+            if (stk2) {
+              var stkStr2 = window._glegSteakStr(aQty2, cn2, spicyGlegItem2 ? ((spicyGlegItem2.actualQty != null) ? spicyGlegItem2.actualQty : spicyGlegItem2.qty) : 0, (stk2.actualQty != null) ? stk2.actualQty : stk2.qty, p ? p.unit : '鍋');
+              if (stkStr2) return stkStr2;
+            }
+          }
           if (it.prod === 'gleg' && spicyGlegItem2) {
             var spQty2 = (spicyGlegItem2.actualQty != null) ? spicyGlegItem2.actualQty : spicyGlegItem2.qty;
             if (parseFloat(spQty2) > 0 && parseFloat(spQty2) === parseFloat(aQty2)) {
@@ -13355,11 +13532,27 @@ function recalcOilySeasoning() {
         if (oilyPrepLabel2) parts2.push(oilyPrepLabel2);
         var monkeyPrepLabel2 = (typeof getMonkeyPrepLabel === 'function') ? getMonkeyPrepLabel(dateKey) : '';
         if (monkeyPrepLabel2) parts2.push(monkeyPrepLabel2);
+        var gingerPrepLabel2 = (typeof getGingerPrepLabel === 'function') ? getGingerPrepLabel(dateKey) : '';
+        if (gingerPrepLabel2) parts2.push(gingerPrepLabel2);
         var sugarWaterLabel2 = (typeof getSugarWaterPrepLabel === 'function') ? getSugarWaterPrepLabel(dateKey) : '';
         if (sugarWaterLabel2) parts2.push(sugarWaterLabel2);
         // 補湯備料提示（已改為在隔天面板顯示斤兩，summary 不再重複顯示）
         (function(){ var ei = normItems2.findIndex(function(it){return it.prod==='egg_crepe';}); if (ei >= 0 && ei < parts2.length) { var ep = parts2.splice(ei,1)[0]; parts2.push(ep); } })(); // 蛋餅皮文字放最後
         (function(){ var tl2 = (typeof getZongziPrepLabel === 'function') ? getZongziPrepLabel(dateKey, 'tail') : ''; if (tl2) parts2.push(tl2); })(); // 醃粽子料、備粽子料、調味料放最後
+        // 當週第一個工作日且有餛飩 → 餛飩、煮餛飩漿、切香菜 排最前面
+        (function(){
+          try {
+            if (typeof isWontonWeekFirstWorkday === 'function' && isWontonWeekFirstWorkday(dateKey) && getWontonQtyOnDay(dateKey) > 0) {
+              var wi = normItems2.findIndex(function(it){ return it.prod === 'wonton'; });
+              var front = [];
+              if (wi >= 0 && wi < parts2.length) front.push(parts2.splice(wi,1)[0]);
+              var wl = (typeof getWontonSlurryPrepLabel === 'function') ? getWontonSlurryPrepLabel(dateKey) : '';
+              if (wl) front.push(wl);
+              parts2 = front.concat(parts2);
+            }
+          } catch (e) {}
+        })();
+        (function(){ var sp2 = (typeof getSpicySauceThawLabel === 'function') ? getSpicySauceThawLabel(dateKey) : ''; if (sp2) parts2.push(sp2); var sg2 = (typeof getSesameGingerThawLabel === 'function') ? getSesameGingerThawLabel(dateKey) : ''; if (sg2) parts2.push(sg2); })(); // G腿辣醬退冰、麻油薑退冰放最後
         sum.innerHTML = window.schedJoinItems(parts2, false);
         header.querySelector('.sched-day-header').insertBefore(sum, icon);
         // 自動縮小摘要字體
@@ -13638,6 +13831,7 @@ function recalcOilySeasoning() {
   // 針對 changedDateKey 所在週 + 前一週（前一週的「炒三角圓料1」需視本週是否有三角圓）
   function autoTriangleLogic(changedDateKey) {
     schLoad();
+    window.__atlRunning = true; setTimeout(function(){ window.__atlRunning = false; }, 0);
 
     // 決定需要重新處理的週清單（去重）
     var changedWeekKeys = getWeekKeysForDate(changedDateKey);
@@ -13694,7 +13888,7 @@ function recalcOilySeasoning() {
             for (var pi = 0; pi < 14; pi++) {
               d.setDate(d.getDate() - 1);
               var wd = d.getDay();
-              if (wd !== 0 && wd !== 6) {
+              if (!window._twOff(d)) {
                 return fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
               }
             }
@@ -13724,6 +13918,7 @@ function recalcOilySeasoning() {
         // 找本週週五（weekKeys[4]），若週五有真實排程就用週五
         var fridayKey = weekKeys[4];
         var fridayHasReal = (function(){
+          if (window._twOff(new Date(fridayKey + 'T00:00:00'))) return false; // 週五若是國定假日 → 改找前一個工作日
           var r = schedData[fridayKey];
           return r && r.items && r.items.filter(function(it){
             return it.prod !== 'fry_triangle_fill' && it.prod !== 'fry_triangle';
@@ -13736,6 +13931,7 @@ function recalcOilySeasoning() {
         } else {
           // 找本週最後一個有真實排程的天
           for (var li = Math.min(weekKeys.length, 5) - 1; li >= 0; li--) { // 只看週一~週五，週六日不算
+            if (window._twOff(new Date(weekKeys[li] + 'T00:00:00'))) continue; // 跳過國定假日
             var lr = schedData[weekKeys[li]];
             if (lr && lr.items && lr.items.filter(function(it){
               return it.prod !== 'fry_triangle_fill' && it.prod !== 'fry_triangle';
@@ -13751,6 +13947,7 @@ function recalcOilySeasoning() {
       }
     });
 
+    window.__atlRunning = false;
     schSave();
 
     // ── 步驟4：自動同步「先炒數量」與「下禮拜先備」欄位 ──
@@ -13771,7 +13968,7 @@ function recalcOilySeasoning() {
       var lastWorkDayOfNextWk = null;
       for (var lwi = nextWk.length - 1; lwi >= 0; lwi--) {
         var wd2 = new Date(nextWk[lwi] + 'T00:00:00').getDay();
-        if (wd2 !== 0 && wd2 !== 6) { lastWorkDayOfNextWk = nextWk[lwi]; break; }
+        if (!window._twOff(new Date(nextWk[lwi] + 'T00:00:00'))) { lastWorkDayOfNextWk = nextWk[lwi]; break; }
       }
       var hasFryOneOnLastDay = false;
       if (lastWorkDayOfNextWk) {
@@ -13848,7 +14045,7 @@ function recalcOilySeasoning() {
       for (var i = 1; i <= 14; i++) {
         prev.setDate(prev.getDate() - 1);
         var wd = prev.getDay();
-        if (wd === 0 || wd === 6) continue; // 跳過週末
+        if (window._twOff(prev)) continue; // 跳過週末
         // 找到前一個工作日，判斷它的週一是否與 dk 同週
         var prevOff = (wd === 0) ? 6 : wd - 1;
         var prevMon = new Date(prev); prevMon.setDate(prev.getDate() - prevOff);
@@ -13866,7 +14063,7 @@ function recalcOilySeasoning() {
       while (count < n) {
         d.setDate(d.getDate() + 1);
         var wd = d.getDay();
-        if (wd !== 0 && wd !== 6) count++;
+        if (!window._twOff(d)) count++;
       }
       return fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
     }
@@ -13878,7 +14075,7 @@ function recalcOilySeasoning() {
       while (count < n) {
         d.setDate(d.getDate() - 1);
         var wd = d.getDay();
-        if (wd !== 0 && wd !== 6) count++;
+        if (!window._twOff(d)) count++;
       }
       return fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
     }
@@ -13896,7 +14093,7 @@ function recalcOilySeasoning() {
       for (var i = 0; i < 7; i++) {
         var dd = new Date(prevMon); dd.setDate(prevMon.getDate() + i);
         var wd2 = dd.getDay();
-        if (wd2 !== 0 && wd2 !== 6) {
+        if (!window._twOff(dd)) {
           prevWeekDays.push(fmtDate(dd.getFullYear(), dd.getMonth()+1, dd.getDate()));
         }
       }
@@ -13913,7 +14110,7 @@ function recalcOilySeasoning() {
       for (var i = 1; i <= 14; i++) {
         d.setDate(d.getDate() - 1);
         var wd = d.getDay();
-        if (wd === 0 || wd === 6) continue;
+        if (window._twOff(d)) continue;
         var prevDk = fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
         var rec = schedData[prevDk];
         if (!rec || !rec.items) return true; // 前工作日無排程 → 第一天
@@ -14048,7 +14245,7 @@ function recalcOilySeasoning() {
     for (var i = 1; i <= 14; i++) {
       d.setDate(d.getDate() - 1);
       var wd = d.getDay();
-      if (wd === 0 || wd === 6) continue;
+      if (window._twOff(d)) continue;
       var prevDk = fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
       var prevRec = schedData[prevDk];
       if (!prevRec || !prevRec.items) return '🍗 備G腿醬'; // 前一工作日無排程 → 明天是第一天
@@ -14060,8 +14257,52 @@ function recalcOilySeasoning() {
   }
 
   // ── 餛飩煮漿備料：取得下一個工作日（跳過週六日）的餛飩（包）數量 ──
+  // ── 某日當天的餛飩（包）數量 ──
+  function getWontonQtyOnDay(dk) {
+    schLoad();
+    var r = schedData[dk], q = 0;
+    if (r && r.items) r.items.forEach(function(it) { if (it.prod === 'wonton') q += parseFloat(it.qty) || 0; });
+    return q;
+  }
+  // ── 某日是否為「當週第一個工作日」（週一～週五，跳過國定假日）──
+  function isWontonWeekFirstWorkday(dk) {
+    var dt = new Date(dk + 'T00:00:00');
+    var wdx = dt.getDay();
+    if (window._twOff(dt)) return false;
+    for (var k = 1; k <= wdx; k++) {
+      var t = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - (wdx - k));
+      var tk = fmtDate(t.getFullYear(), t.getMonth()+1, t.getDate());
+      var hol = (typeof getTaiwanHolidayLabel === 'function') ? getTaiwanHolidayLabel(tk) : '';
+      if (!hol) return tk === dk;
+    }
+    return false;
+  }
+  // ── 國定假日（週一～週五）且前一天是工作日 → 餛飩斤兩、煮餛飩漿、切香菜改在前一天顯示，假日當天不顯示 ──
+  function isHolidayWithWorkdayBefore(dk) {
+    var d = new Date(dk + 'T00:00:00');
+    var wd = d.getDay();
+    if (wd === 0 || wd === 6) return false;
+    if (!window._twOff(d)) return false;
+    d.setDate(d.getDate() - 1);
+    return !window._twOff(d);
+  }
+  // ── 週六日：若「下一週」的第一個工作日有餛飩 → 斤兩與煮餛飩漿都改在該工作日顯示，週末不顯示 ──
+  function isWeekendBeforeWontonWeekStart(dateKey) {
+    var d = new Date(dateKey + 'T00:00:00');
+    var wd = d.getDay();
+    if (wd !== 0 && wd !== 6) return false;
+    for (var i = 1; i <= 10; i++) {
+      d.setDate(d.getDate() + 1);
+      var k = fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
+      var w = d.getDay();
+      if (window._twOff(d)) continue;
+      if (isWontonWeekFirstWorkday(k)) return getWontonQtyOnDay(k) > 0;
+    }
+    return false;
+  }
   function getWontonNextWorkdayQty(dateKey) {
     schLoad();
+    if (isWeekendBeforeWontonWeekStart(dateKey)) return 0;
     function wq(dt) {
       var k = fmtDate(dt.getFullYear(), dt.getMonth()+1, dt.getDate());
       var r = schedData[k];
@@ -14079,7 +14320,7 @@ function recalcOilySeasoning() {
     for (var i = 1; i <= 7; i++) {
       d.setDate(d.getDate() + 1);
       var wd = d.getDay();
-      if (wd !== 0 && wd !== 6) break;
+      if (!window._twOff(d)) break;
     }
     return wq(d);
   }
@@ -14087,7 +14328,11 @@ function recalcOilySeasoning() {
   // ── 煮餛飩漿文字提示（排程摘要用）──
   // 若下一個工作日有餛飩（包）製作 → 回傳「煮餛飩漿 X包」提示，顯示在製作前一天
   function getWontonSlurryPrepLabel(dateKey) {
-    var wontonQty = getWontonNextWorkdayQty(dateKey);
+    // 國定假日且前一天是工作日 → 煮餛飩漿、切香菜改在前一天顯示
+    if (isHolidayWithWorkdayBefore(dateKey)) return '';
+    // 當週第一個工作日本身有餛飩 → 煮餛飩漿、切香菜顯示在該天
+    var ownQty = isWontonWeekFirstWorkday(dateKey) ? getWontonQtyOnDay(dateKey) : 0;
+    var wontonQty = ownQty > 0 ? ownQty : getWontonNextWorkdayQty(dateKey);
     if (wontonQty <= 0) return '';
     return '🥟 煮餛飩漿（' + wontonQty + '包）、切香菜';
   }
@@ -14101,7 +14346,7 @@ function recalcOilySeasoning() {
       var r = schedData[dk];
       return !!(r && r.items && r.items.some(function(it){ return (parseFloat(it.qty) || 0) > 0; }));
     }
-    function isWeekday(d) { var w = d.getDay(); return w >= 1 && w <= 5; }
+    function isWeekday(d) { return !window._twOff(d); }
     function keyOf(d) { return fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate()); }
     // 本日必須是週一至週五且有排程
     var base = new Date(dateKey + 'T00:00:00');
@@ -14131,6 +14376,62 @@ function recalcOilySeasoning() {
     return '🍯 煮糖水' + (mushDays > 0 ? (5 * mushDays) + '斤' : '') + (dumpDays > 0 ? '、備鹽巴' : '');
   }
 
+  // ── 備薑片／麻油薑退冰提示（排程摘要用，不含週六日）──
+  // 備薑片：下一個工作日（週一至週五）有紅麴水餃 → 前一個工作日顯示「備薑片」
+  // 麻油薑退冰：當日（週一至週五）有補湯 → 顯示「麻油薑退冰」；連續工作日都有補湯時，只在第一天顯示
+  function getGingerPrepLabel(dateKey) {
+    schLoad();
+    function keyOf(d) { return fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate()); }
+    function qtyOf(dk, prod) {
+      var r = schedData[dk], q = 0;
+      if (r && r.items) r.items.forEach(function(it){ if (it.prod === prod) q += parseFloat(it.qty) || 0; });
+      return q;
+    }
+    function stepWeekday(dk, dir) {
+      var d = new Date(dk + 'T00:00:00');
+      do { d.setDate(d.getDate() + dir); } while (window._twOff(d));
+      return keyOf(d);
+    }
+    var base = new Date(dateKey + 'T00:00:00');
+    var wd = base.getDay();
+    if (window._twOff(base)) return '';
+    var parts = [];
+    if (qtyOf(stepWeekday(dateKey, 1), 'dumplings_hq') > 0) parts.push('🫚 備紅麴水餃薑片');
+    if (qtyOf(dateKey, 'soup_refill') > 0 && qtyOf(stepWeekday(dateKey, -1), 'soup_refill') <= 0) parts.push('🫚 麻油薑退冰');
+    return parts.join('、');
+  }
+
+  // ── 麻油薑退冰（燴飯醬／麻油猴菇 前一個工作日，放排程最後）──
+  function getSesameGingerThawLabel(dateKey) {
+    schLoad();
+    var d = new Date(dateKey + 'T00:00:00');
+    if (window._twOff(d)) return '';
+    do { d.setDate(d.getDate() + 1); } while (window._twOff(d));
+    var k = fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
+    var r = schedData[k], q = 0;
+    if (r && r.items) r.items.forEach(function(it){ if ((it.prod === 'rice_sauce' || it.prod === 'sesame_monkey')) q += parseFloat((it.actualQty != null) ? it.actualQty : it.qty) || 0; });
+    if (!(q > 0)) return '';
+    // 若當天已因補湯顯示「麻油薑退冰」就不重複
+    var g = (typeof getGingerPrepLabel === 'function') ? getGingerPrepLabel(dateKey) : '';
+    if (g.indexOf('麻油薑退冰') >= 0) return '';
+    return '🫚 麻油薑退冰';
+  }
+
+  // ── 辣醬退冰提示（排程摘要用）──
+  // 3 個工作日後（跳過週六日）有辣G腿 → 當天排程最後顯示「辣醬退冰」
+  function getSpicySauceThawLabel(dateKey) {
+    schLoad();
+    var d = new Date(dateKey + 'T00:00:00');
+    if (window._twOff(d)) return ''; // 週六日／國定假日不顯示
+    for (var n = 0; n < 3; n++) { // 往後數 3 個工作日（跳過週六日）
+      do { d.setDate(d.getDate() + 1); } while (window._twOff(d));
+    }
+    var k = fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
+    var r = schedData[k], q = 0;
+    if (r && r.items) r.items.forEach(function(it){ if (it.prod === 'gleg_spicy') q += parseFloat(it.qty) || 0; });
+    return q > 0 ? '🌶️ G腿辣醬退冰' + (Math.round(q * 100) / 100) + '包' : ''; // 幾鍋用幾包
+  }
+
   // ── 拌猴菇、炸猴菇提示（排程摘要用）──
   // 下一個工作日有猴菇荷葉油飯 → 當天顯示「拌猴菇、炸猴菇」
   function getMonkeyPrepLabel(dateKey) {
@@ -14139,7 +14440,7 @@ function recalcOilySeasoning() {
     for (var i = 1; i <= 7; i++) {
       d.setDate(d.getDate() + 1);
       var wd = d.getDay();
-      if (wd !== 0 && wd !== 6) break;
+      if (!window._twOff(d)) break;
     }
     var nextDk = fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
     var rec = schedData[nextDk];
@@ -14158,7 +14459,7 @@ function recalcOilySeasoning() {
     for (var i = 1; i <= 7; i++) {
       d.setDate(d.getDate() + 1);
       var wd = d.getDay();
-      if (wd !== 0 && wd !== 6) break;
+      if (!window._twOff(d)) break;
     }
     var nextDk = fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
     var rec = schedData[nextDk];
@@ -14252,7 +14553,7 @@ function recalcOilySeasoning() {
       for (var i = 0; i < 14; i++) {
         d.setDate(d.getDate() + 1);
         var wd = d.getDay();
-        if (wd !== 0 && wd !== 6) {
+        if (!window._twOff(d)) {
           return fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate());
         }
       }
@@ -14277,12 +14578,13 @@ function recalcOilySeasoning() {
     function buildLabel(pots) {
       if (pots <= 0) return '';
       var SR = [
-        { name:'鹽',     val: 1,   unit:'斤' },
+        { name:'鹽',     val: 1,   unit:'斤', text:'1斤10兩（原1斤，改800 g）' },
         { name:'鮮味多', val: 4,   unit:'兩' },
         { name:'味琳',   val: 0.5, unit:'斤' },
         { name:'麻油薑', val: 1,   unit:'kg' },
       ];
       var parts = SR.map(function(item){
+        if (item.text) return item.name + item.text;
         var disp = (item.val % 1 === 0 ? item.val : item.val);
         return item.name + disp + item.unit;
       });
@@ -14340,6 +14642,7 @@ function recalcOilySeasoning() {
     if (nextWeekFirstHasTriPrep) {
       var lastWorkDayPrep = null;
       for (var lwi = Math.min(weekKeys.length, 5) - 1; lwi >= 0; lwi--) { // 只看週一~週五，週六日不算
+        if (window._twOff(new Date(weekKeys[lwi] + 'T00:00:00'))) continue; // 國定假日不算工作日
         var lwr = schedData[weekKeys[lwi]];
         if (lwr && lwr.items && lwr.items.filter(function(it){
           return it.prod !== 'fry_triangle_fill' && it.prod !== 'fry_triangle';
@@ -14399,7 +14702,7 @@ function recalcOilySeasoning() {
         // 若已跨出本週範圍，停止搜尋
         if (!weekKeySet[candidate]) return null;
         var wd = d.getDay();
-        if (wd !== 0 && wd !== 6) {
+        if (!window._twOff(d)) {
           // 排休日（週一~五但無真實排程）也跳過，不能顯示炒料
           var cr = schedData[candidate];
           var hasReal = cr && cr.items && cr.items.filter(function(it){
@@ -14610,8 +14913,64 @@ function recalcOilySeasoning() {
     el.innerHTML = html;
   }
 
-  window.spicyGlegRenderCw = function() { spicyGlegRenderPicker('cw-spicy-gleg-days', getCurrentWeekKeys()); };
-  window.spicyGlegRenderNw = function() { spicyGlegRenderPicker('nw-spicy-gleg-days', getNextWeekKeys()); };
+  window.spicyGlegRenderCw = function() { spicyGlegRenderPicker('cw-spicy-gleg-days', getCurrentWeekKeys()); glegSteakRenderPicker('cw-gleg-steak-days', getCurrentWeekKeys()); };
+  window.spicyGlegRenderNw = function() { spicyGlegRenderPicker('nw-spicy-gleg-days', getNextWeekKeys()); glegSteakRenderPicker('nw-gleg-steak-days', getNextWeekKeys()); };
+
+  // ====== G排（鍋）：從當天G腿總鍋數中分出來的鍋數（當天全部辣味 → 辣味G排，否則 → 原味G排）======
+  function glegSteakRenderPicker(containerId, weekKeys) {
+    var el = document.getElementById(containerId);
+    if (!el) return;
+    // 正在這個清單裡輸入時不重繪，避免打斷焦點
+    var act = document.activeElement;
+    if (act && el.contains(act)) return;
+    var days = spicyGlegCandidateDays(weekKeys);
+    if (days.length === 0) {
+      el.innerHTML = '<span style="font-size:11px;color:var(--ink3)">（本週排程尚無G腿，暫無可輸入日期）</span>';
+      return;
+    }
+    var html = '<div style="font-size:11px;color:var(--ink3);margin-bottom:3px">輸入該天G腿總鍋數中有幾鍋做G排（辣味日＝辣味G排，其他＝原味G排）：</div>';
+    html += '<div style="display:flex;gap:14px;flex-wrap:wrap">';
+    days.forEach(function(d) {
+      var rec = schedData[d.key];
+      var stk = rec && rec.items ? rec.items.find(function(it){ return it.prod === 'gleg_steak'; }) : null;
+      var stkQty = stk ? ((stk.actualQty != null) ? stk.actualQty : stk.qty) : 0;
+      var mdParts = d.key.split('-');
+      var md = parseInt(mdParts[1],10) + '/' + parseInt(mdParts[2],10);
+      var glegItem = rec.items.find(function(it){ return it.prod === 'gleg'; });
+      var gq = parseFloat((glegItem.actualQty != null) ? glegItem.actualQty : glegItem.qty) || 0;
+      var flavor = (d.spicyQty > 0 && d.spicyQty >= gq) ? '辣味' : '原味';
+      html += '<label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink2)">'
+        + '（' + weekdayLabel(d.wd) + '）' + md + ' ' + flavor
+        + '<input type="number" min="0" step="1" value="' + (parseFloat(stkQty) || 0) + '" data-datekey="' + d.key + '"'
+        + ' style="width:56px;color:var(--red);font-weight:700"'
+        + ' oninput="glegSteakDayQtyChanged(this)">鍋'
+        + '</label>';
+    });
+    html += '</div>';
+    el.innerHTML = html;
+  }
+
+  function glegSteakWrite(dateKey, qty) {
+    schLoad();
+    if (!schedData[dateKey]) schedData[dateKey] = { items: [], note: '' };
+    var items = schedData[dateKey].items;
+    var glegItem = items.find(function(it){ return it.prod === 'gleg'; });
+    var gq = glegItem ? (parseFloat((glegItem.actualQty != null) ? glegItem.actualQty : glegItem.qty) || 0) : 0;
+    if (qty > gq) qty = gq; // G排不能超過當天G腿總鍋數
+    var idx = items.findIndex(function(it){ return it.prod === 'gleg_steak'; });
+    if (qty > 0) {
+      if (idx >= 0) { items[idx].plannedQty = qty; items[idx].actualQty = qty; items[idx].qty = qty; }
+      else items.push({ prod: 'gleg_steak', plannedQty: qty, actualQty: qty, qty: qty });
+    } else if (idx >= 0) {
+      items.splice(idx, 1);
+    }
+    schSave();
+    refreshDayDisplay(dateKey);
+  }
+  window.glegSteakDayQtyChanged = function(input) {
+    var dateKey = input.getAttribute('data-datekey');
+    glegSteakWrite(dateKey, parseFloat(input.value) || 0);
+  };
 
   // 寫入／移除某天的「辣G腿」品項
   function spicyGlegWrite(dateKey, qty) {
@@ -14824,6 +15183,67 @@ function recalcOilySeasoning() {
 
   // 對外暴露，供其他區塊（如 Excel 匯入）在批次變更排程後觸發「炒三角圓料」重新計算
   window.autoTriangleLogic = autoTriangleLogic;
+  // 載入後一次性修正：國定假日／週末上殘留的自動「炒三角圓料」（舊資料）→ 重算並移到前一個工作日
+  setTimeout(function() {
+    try {
+      schLoad();
+      var bad = '';
+      Object.keys(schedData).forEach(function(dk) {
+        var r = schedData[dk];
+        if (!bad && r && r.items && r.items.some(function(it){ return it.prod === 'fry_triangle_fill' || it.prod === 'fry_triangle'; })
+            && window._twOff(new Date(dk + 'T00:00:00'))) bad = dk;
+      });
+      if (!bad) return;
+      autoTriangleLogic(bad);
+      // 資料已修正；重新載入一次讓畫面依新資料重畫（以 sessionStorage 防止重複重載）
+      var still = Object.keys(schedData).some(function(dk) {
+        var r = schedData[dk];
+        return r && r.items && r.items.some(function(it){ return it.prod === 'fry_triangle_fill' || it.prod === 'fry_triangle'; })
+          && window._twOff(new Date(dk + 'T00:00:00'));
+      });
+      var flag = null;
+      try { flag = sessionStorage.getItem('tri_fix_reloaded'); } catch (e2) {}
+      if (!still && !flag) {
+        try { sessionStorage.setItem('tri_fix_reloaded', '1'); } catch (e3) {}
+        location.reload();
+      } else {
+        Object.keys(schedData).forEach(function(dk) {
+          if (document.getElementById('sched-items-' + dk)) refreshDayDisplay(dk);
+        });
+      }
+    } catch (e) {}
+  }, 1200);
+
+  // ── 一次性修正：既有排程裡落在休息日（國定假日）的「炒三角圓料」，搬到前一個工作日 ──
+  (function migrateFryFillFromRestDays() {
+    try {
+      schLoad();
+      var moved = false;
+      Object.keys(schedData).forEach(function(dk) {
+        var rec = schedData[dk];
+        if (!rec || !rec.items) return;
+        var d0 = new Date(dk + 'T00:00:00');
+        if (!window._twOff(d0)) return;
+        var idx = rec.items.findIndex(function(it){ return it.prod === 'fry_triangle_fill'; });
+        if (idx < 0) return;
+        var qty = parseFloat(rec.items[idx].qty) || 0;
+        var d = new Date(d0), prevKey = null;
+        for (var i = 0; i < 14; i++) {
+          d.setDate(d.getDate() - 1);
+          if (!window._twOff(d)) { prevKey = fmtDate(d.getFullYear(), d.getMonth()+1, d.getDate()); break; }
+        }
+        if (!prevKey) return;
+        rec.items.splice(idx, 1);
+        if (rec.items.length === 0 && !rec.note) delete schedData[dk];
+        if (!schedData[prevKey]) schedData[prevKey] = { items: [], note: '' };
+        var ex = schedData[prevKey].items.find(function(it){ return it.prod === 'fry_triangle_fill'; });
+        if (ex) ex.qty = Math.max(parseFloat(ex.qty) || 0, qty);
+        else schedData[prevKey].items.push({ prod: 'fry_triangle_fill', qty: qty });
+        moved = true;
+      });
+      if (moved) schSave();
+    } catch (e) {}
+  })();
   // 對外暴露，供其他區塊（如 Excel 匯入）把排程總量同步帶入「製作數量輸入」欄位，
   // 這樣「三角圓（袋）需炒 X 鍋」等畫面數字才會跟著重新計算
   window.autoSyncInputsIfNeeded = autoSyncInputsIfNeeded;
@@ -15685,7 +16105,7 @@ function recalcOilySeasoning() {
         for (var i = 1; i <= 14; i++) {
           d.setDate(d.getDate() - 1);
           var wd = d.getDay();
-          if (wd !== 0 && wd !== 6) return fmtYMD(d.getFullYear(), d.getMonth()+1, d.getDate());
+          if (!window._twOff(d)) return fmtYMD(d.getFullYear(), d.getMonth()+1, d.getDate());
         }
         return null;
       })();
@@ -15697,7 +16117,7 @@ function recalcOilySeasoning() {
         for (var i = 1; i <= 14; i++) {
           d.setDate(d.getDate() - 1);
           var wd = d.getDay();
-          if (wd !== 0 && wd !== 6) {
+          if (!window._twOff(d)) {
             found++;
             if (found === 2) return fmtYMD(d.getFullYear(), d.getMonth()+1, d.getDate());
           }
@@ -15716,7 +16136,7 @@ function recalcOilySeasoning() {
         for (var i2 = 1; i2 <= 14; i2++) {
           prev.setDate(prev.getDate() - 1);
           var wd2 = prev.getDay();
-          if (wd2 === 0 || wd2 === 6) continue;
+          if (window._twOff(prev)) continue;
           var prevOff = (wd2 === 0) ? 6 : wd2 - 1;
           var prevMon = new Date(prev); prevMon.setDate(prev.getDate() - prevOff);
           var prevMonKey = fmtYMD(prevMon.getFullYear(), prevMon.getMonth()+1, prevMon.getDate());
@@ -15731,7 +16151,7 @@ function recalcOilySeasoning() {
         for (var i = 1; i <= 14; i++) {
           d.setDate(d.getDate() - 1);
           var wd = d.getDay();
-          if (wd === 0 || wd === 6) continue;
+          if (window._twOff(d)) continue;
           var prevDk = fmtYMD(d.getFullYear(), d.getMonth()+1, d.getDate());
           var prevRec = schedData[prevDk];
           if (!prevRec || !prevRec.items) return true;
@@ -15756,7 +16176,7 @@ function recalcOilySeasoning() {
         for (var j = 0; j < 7; j++) {
           var dd2 = new Date(prevMon2); dd2.setDate(prevMon2.getDate() + j);
           var wd3 = dd2.getDay();
-          if (wd3 !== 0 && wd3 !== 6) days2.push(fmtYMD(dd2.getFullYear(), dd2.getMonth()+1, dd2.getDate()));
+          if (!window._twOff(dd2)) days2.push(fmtYMD(dd2.getFullYear(), dd2.getMonth()+1, dd2.getDate()));
         }
         if (!days2.length) return null;
         var idx2 = days2.length - lastN;
@@ -16125,11 +16545,25 @@ riceSeaLoadAll();
     var toDeduct = []; // [{ dateKey, qty }]
     var weekMonKey = getWeekMondayKey(now);
     var staleDates = [];
+    // 本週若有多次製作餛飩：等到「最後一次餛飩當天 07:00」才一次扣除本週量並自動勾選「已扣除本週量」
+    var weekEndD = new Date(now);
+    weekEndD.setDate(weekEndD.getDate() - ((now.getDay() === 0) ? 6 : now.getDay() - 1) + 6);
+    var weekEndKey = fmtDate(weekEndD);
+    var lastWontonKey = '';
+    Object.keys(schedData).forEach(function(dk) {
+      if (dk < weekMonKey || dk > weekEndKey) return;
+      var r = schedData[dk];
+      if (!r || !r.items) return;
+      var hasW = r.items.some(function(it){ return it.prod === 'wonton' && parseFloat(it.qty) > 0; });
+      if (hasW && dk > lastWontonKey) lastWontonKey = dk;
+    });
+    var holdCurrentWeek = (lastWontonKey && lastWontonKey > todayKey); // 最後一次餛飩還沒到 → 本週暫不扣
     Object.keys(schedData).forEach(function(dk) {
       if (dk > todayKey) return; // 未來的跳過
       if (deductedDates.indexOf(dk) >= 0) return; // 已扣過的跳過
       // 上週（含更早）的排程：冷凍庫存已由實際盤點反映，不再扣除，也不會標記「已扣除本週量」
       if (dk < weekMonKey) { staleDates.push(dk); return; }
+      if (holdCurrentWeek) return;
       var rec = schedData[dk];
       if (!rec || !rec.items) return;
       var dayQty = 0;
@@ -16232,6 +16666,70 @@ riceSeaLoadAll();
 
   // 每分鐘檢查一次（確保 07:00 後一開啟即觸發，且跨週時能即時回復）
   setInterval(tick, 60 * 1000);
+
+  // ── G腿拌粉自動歸零：當週G腿做超過一次時，除最後一次外，每次G腿的隔天 06:00 歸零，把G腿拌粉庫存歸零（每個製作日只歸零一次）──
+  (function() {
+    var MARK_KEY = 'glegPowderZeroDone';
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function keyOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function off(d) { return (typeof window._twOff === 'function') ? window._twOff(d) : (d.getDay() === 0 || d.getDay() === 6); }
+    function glegQty(sd, k) {
+      var r = sd[k], q = 0;
+      if (r && r.items) r.items.forEach(function(it){ if (it.prod === 'gleg') q += parseFloat((it.actualQty != null) ? it.actualQty : it.qty) || 0; });
+      return q;
+    }
+    function zeroNow() {
+      var inv = document.getElementById('inv_gleg_powder_left_inv');
+      var home = document.getElementById('home_inv_gleg_powder_left');
+      if (inv) { inv.value = 0; try { inv.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} }
+      else {
+        var q = document.getElementById('q_gleg_powder_left'); if (q) q.value = 0;
+        if (typeof window.syncGlegPowderInvToScheduleToday === 'function') window.syncGlegPowderInvToScheduleToday(0);
+      }
+      if (home) home.value = 0;
+    }
+    function check() {
+      try {
+        var sd = {};
+        try { sd = JSON.parse(localStorage.getItem(window._SCHD_KEY || 'schedule_v2') || '{}'); } catch (e) {}
+        var now = new Date();
+        var latest = '';
+        // 依週（週一～週日）分組：當週G腿做超過一次 → 除了「當週最後一次」之外，每次G腿的隔天 06:00 歸零；
+        // 最後一次之後輸入的拌粉，保留給下次（下一週）製作的第一天，不歸零
+        var weeks = {};
+        Object.keys(sd).forEach(function(dk) {
+          if (glegQty(sd, dk) <= 0) return;
+          var d0 = new Date(dk + 'T00:00:00');
+          var off0 = (d0.getDay() === 0) ? 6 : d0.getDay() - 1;
+          d0.setDate(d0.getDate() - off0);
+          var wk = keyOf(d0);
+          (weeks[wk] = weeks[wk] || []).push(dk);
+        });
+        Object.keys(weeks).forEach(function(wk) {
+          var days = weeks[wk].sort();
+          if (days.length < 2) return;
+          days.slice(0, days.length - 1).forEach(function(dk) {
+            var at = new Date(dk + 'T00:00:00'); at.setDate(at.getDate() + 1); at.setHours(6, 0, 0, 0);
+            if (now >= at && dk > latest) latest = dk;
+          });
+        });
+        if (!latest) return;
+        var done = '';
+        try { done = localStorage.getItem(MARK_KEY) || ''; } catch (e) {}
+        if (!done) { // 第一次執行：只記錄，不歸零（避免一更新就清掉現有庫存）
+          try { localStorage.setItem(MARK_KEY, latest); } catch (e) {}
+          return;
+        }
+        if (latest > done) {
+          try { localStorage.setItem(MARK_KEY, latest); } catch (e) {}
+          zeroNow();
+        }
+      } catch (e) {}
+    }
+    setTimeout(check, 2000);
+    setInterval(check, 60 * 1000);
+    window._glegPowderZeroCheck = check;
+  })();
 
   // 暴露給外部（例如手動測試）
   window._wontonDeductRun = runDeduct;
@@ -16689,8 +17187,8 @@ function nwInvCkSyncAll() {
       var nwStatus = document.getElementById('nw_invck-status-'+groupId);
       // 油飯群組欄位
       var groupFields = groupId === 'oilyRiceInv'
-        ? ['nw_inv_riceTop','nw_inv_redShred','nw_inv_riceMushr','nw_inv_riceSource','nw_inv_riceSourceExtra']
-        : ['nw_inv_gLegFill','nw_inv_mushroom','nw_inv_redMeat','nw_inv_whiteMeat','nw_inv_corner','nw_inv_chestnut'];
+        ? ['nw_inv_riceTop','nw_inv_redShred','nw_inv_riceMushr','nw_inv_monkeyCooked','nw_inv_riceSource','nw_inv_riceSourceExtra']
+        : ['nw_inv_gLegFill','nw_inv_mushroom','nw_inv_redMeat','nw_inv_whiteMeat','nw_inv_corner','nw_inv_chestnut','nw_inv_zBanfanExtra'];
       if (!nwBtn) return;
       if (raw) {
         var rec = JSON.parse(raw);
@@ -16707,11 +17205,11 @@ function nwInvCkSyncAll() {
         } else if (rec.ids && rec.vals) {
           var srcToNwMap = {
             'inv_riceTop':'nw_inv_riceTop','inv_redShred':'nw_inv_redShred',
-            'inv_riceMushr':'nw_inv_riceMushr','inv_riceSource':'nw_inv_riceSource',
+            'inv_riceMushr':'nw_inv_riceMushr','inv_monkeyCooked':'nw_inv_monkeyCooked','inv_riceSource':'nw_inv_riceSource',
             'inv_riceSourceExtra':'nw_inv_riceSourceExtra',
             'inv_gLegFill':'nw_inv_gLegFill','inv_mushroom':'nw_inv_mushroom',
             'inv_redMeat':'nw_inv_redMeat','inv_whiteMeat':'nw_inv_whiteMeat',
-            'inv_corner':'nw_inv_corner','inv_chestnut':'nw_inv_chestnut'
+            'inv_corner':'nw_inv_corner','inv_chestnut':'nw_inv_chestnut','inv_zBanfanExtra':'nw_inv_zBanfanExtra'
           };
           rec.ids.forEach(function(iid, idx) {
             var nwFid = srcToNwMap[iid];
@@ -17474,7 +17972,7 @@ var ALL_ORDER_ITEMS = [
   {item:'爌肉精',unit:'箱'},{item:'鮮味多',unit:'箱'},{item:'紅麴醬',unit:'箱'},{item:'牛頭牌沙茶醬',unit:'箱'},
   {item:'愛之味沙茶醬',unit:'箱'},{item:'番茄糊',unit:'箱'},{item:'小磨坊紅辣椒粉T',unit:'箱'},{item:'紅麴粉',unit:'包'},
   {item:'小茴香粉',unit:'包'},{item:'義大利香料',unit:'包'},{item:'洋菇片',unit:'箱'},{item:'迷迭香',unit:'包'},
-  {item:'月桂葉',unit:'包'},{item:'俄力岡葉',unit:'包'},{item:'味醂',unit:'箱'},{item:'鹽',unit:'袋'},
+  {item:'月桂葉',unit:'包'},{item:'俄力岡葉',unit:'包'},{item:'工研合將味醂',unit:'箱'},{item:'鹽',unit:'袋'},
   {item:'三花太白粉',unit:'袋'},{item:'青線太白粉',unit:'袋'},{item:'中筋麵粉(泰和)',unit:'袋'},{item:'高筋麵粉(綠國花)',unit:'袋'},
   {item:'香椿',unit:'桶'},{item:'素肉醬',unit:'箱'},{item:'香油',unit:'箱'},{item:'碎肉gn-37',unit:'袋'},
   {item:'沙拉油',unit:'桶'},{item:'菜脯',unit:'箱'},{item:'香菇頭',unit:'袋'},{item:'鈕扣菇',unit:'箱'},
@@ -18508,7 +19006,7 @@ var LINE_REPORT_RATES = {
   fried_mushr:        { label: '炒菇',         perUnit: '鍋', perQty: 1,   suffix: 105,   resultUnit: null  },
   sesame_monkey:      { label: '麻油猴菇',     perUnit: '鍋', perQty: 1,   suffix: 140,   resultUnit: '包'  },
   mushr_shred:        { label: '炒香菇頭絲',   perUnit: '斤', perQty: 100, suffix: 93,    resultUnit: null  },
-  rice_sauce:         { label: '燴飯醬',       perUnit: '鍋', perQty: 1,   suffix: null,  resultUnit: null  },
+  rice_sauce:         { label: '燴飯醬',       perUnit: '鍋', perQty: 1,   suffix: 65,    resultUnit: null  },
 };
 
 // ── 組成回報訊息文字（含換算數量）──
@@ -18558,11 +19056,21 @@ function buildLineMsg(dateKey) {
     if (it.prod === 'wonton_fill' || it.prod === 'pepper_salt' ||
         it.prod === 'fry_triangle_fill' || it.prod === 'fry_triangle' ||
         it.prod === 'sesame_ginger' || it.prod === 'dumplings_hq_fill' ||
-        it.prod === 'dump_powder' || it.prod === 'gleg_spicy') return;
+        it.prod === 'dump_powder' || it.prod === 'gleg_spicy' || it.prod === 'gleg_steak') return;
 
     // 以實際數量為主
     var qty = parseFloat((it.actualQty != null) ? it.actualQty : it.qty) || 0;
     if (qty <= 0) return;
+
+    // G排：從G腿總鍋數中分出來。回報的G腿只算扣掉G排後的鍋數；當天全辣 → 辣G排，否則 → G排
+    var steakQtyReport = 0;
+    var glegTotalReport = qty;
+    if (it.prod === 'gleg') {
+      var stkIt = items.find(function(x){ return x.prod === 'gleg_steak'; });
+      steakQtyReport = stkIt ? (parseFloat((stkIt.actualQty != null) ? stkIt.actualQty : stkIt.qty) || 0) : 0;
+      if (steakQtyReport > glegTotalReport) steakQtyReport = glegTotalReport;
+      qty = Math.round((glegTotalReport - steakQtyReport) * 100) / 100;
+    }
 
     // 粽子合併處理
     if (it.prod === 'zongzi_d' || it.prod === 'zongzi_c') {
@@ -18586,18 +19094,23 @@ function buildLineMsg(dateKey) {
 
     var label = rate.label;
     // 若當天G腿全數為辣G腿（數量相同），直接以「辣G腿」標示，不再附註
-    var isAllSpicyGleg = (it.prod === 'gleg' && spicyGlegQtyReport > 0 && spicyGlegQtyReport === qty);
+    var isAllSpicyGleg = (it.prod === 'gleg' && spicyGlegQtyReport > 0 && spicyGlegQtyReport === glegTotalReport);
     if (isAllSpicyGleg) label = '辣' + label;
+    var steakLabelReport = (isAllSpicyGleg ? '辣G排' : 'G排');
+    // 全部都做G排時，G腿本身為 0，不輸出G腿行
+    if (it.prod === 'gleg' && qty <= 0) { if (steakQtyReport > 0) lines.push(steakLabelReport + steakQtyReport); return; }
 
     if (rate.suffix != null) {
       // 換算值 = qty × suffix ÷ perQty，四捨五入
       var converted = Math.round(qty * rate.suffix / rate.perQty);
       var spicyNote = (!isAllSpicyGleg && it.prod === 'gleg' && spicyGlegQtyReport > 0) ? '（其中辣G腿' + spicyGlegQtyReport + '）' : '';
       lines.push(label + qty + '  ' + converted + spicyNote);
+      if (it.prod === 'gleg' && steakQtyReport > 0) lines.push(steakLabelReport + steakQtyReport);
     } else {
       // 無換算數量：只輸出名稱+數量
       var spicyNote2 = (!isAllSpicyGleg && it.prod === 'gleg' && spicyGlegQtyReport > 0) ? '（其中辣G腿' + spicyGlegQtyReport + '）' : '';
       lines.push(label + qty + spicyNote2);
+      if (it.prod === 'gleg' && steakQtyReport > 0) lines.push(steakLabelReport + steakQtyReport);
     }
   });
 
@@ -19132,6 +19645,17 @@ window.AR = (function() {
     return all.find(function(p){ return p.id === id; });
   }
 
+  // G排口味：當天G腿全部是辣的 → 辣味G排，否則 → 原味G排
+  function glegOnlyQty(T, P) { // G腿（不含G排）鍋數：總數>G排→扣除；否則視為已經是G腿本身的數量
+    T = T||0; P = P||0;
+    return (P > 0 && T > P) ? Math.round((T-P)*100)/100 : T;
+  }
+  function steakLabelFor(items) {
+    function q(prod) { var x = (items || []).find(function(it){ return it.prod === prod; }); return x ? (parseFloat((x.actual != null) ? x.actual : ((x.actualQty != null) ? x.actualQty : x.qty)) || 0) : 0; }
+    var T = q('gleg'), S = q('gleg_spicy'), P = q('gleg_steak');
+    return (S > 0 && S >= glegOnlyQty(T, P)) ? '辣味G排' : '原味G排';
+  }
+
   function getSchd()   { try { return JSON.parse(localStorage.getItem(SCHD_KEY)   || '{}'); } catch(e){ return {}; } }
   function getActual() { try { return JSON.parse(localStorage.getItem(ACTUAL_KEY) || '{}'); } catch(e){ return {}; } }
   function saveActual(data) { try { localStorage.setItem(ACTUAL_KEY, JSON.stringify(data)); } catch(e){} }
@@ -19357,19 +19881,24 @@ window.AR = (function() {
       }
       var glegSpicyItem = dayRec.items.find(function(it){ return it.prod === 'gleg_spicy'; });
       var hasGlegItem   = dayRec.items.some(function(it){ return it.prod === 'gleg'; });
+      var stkItemA = dayRec.items.find(function(it){ return it.prod === 'gleg_steak'; });
+      var stkA = stkItemA ? (stkItemA.actual || 0) : 0;
       var summaryParts = dayRec.items
         .filter(function(it){ return it.prod !== 'gleg_spicy'; })
         .map(function(it) {
           var p = prodById(it.prod);
+          if (it.prod === 'gleg_steak') p = { label: steakLabelFor(dayRec.items), unit: '鍋' };
           var planned = it.planned || 0;
           var actual  = it.actual  || 0;
+          var glegTotA = actual; // G腿總鍋數（含G排）
+          if (it.prod === 'gleg') { actual = glegOnlyQty(glegTotA, stkA); if (actual <= 0) return ''; } // G腿欄位只顯示扣掉G排後的鍋數
           // G腿不顯示「(原X改Y)」註記，只顯示實際鍋數（跟其他一般品項的簡單格式一致）
           var cn = (it.prod !== 'gleg' && planned !== actual) ? '(原'+window.zqAR(it.prod,planned)+'改'+window.zqAR(it.prod,actual)+')' : '';
           if (it.prod === 'gleg' && glegSpicyItem) {
             var spActual = glegSpicyItem.actual || 0;
             // 當天G腿全部都是辣的（辣G腿數量＝G腿實際數量）→ 只顯示「辣G腿」，跟排程表一致
-            if (spActual > 0 && spActual === actual) {
-              return '🌶️ 辣G腿'+spActual+(p?p.unit:'鍋');
+            if (spActual > 0 && spActual >= actual) {
+              return '🌶️ 辣G腿'+actual+(p?p.unit:'鍋');
             }
             // 部分辣、部分不辣 → 兩者都顯示
             if (spActual > 0) {
@@ -19377,7 +19906,7 @@ window.AR = (function() {
             }
           }
           return (p?p.label:it.prod)+' '+window.zqAR(it.prod,actual)+(p?p.unit:'')+cn;
-        });
+        }).filter(function(x){ return x !== ''; });
       // 若當天只有辣G腿、沒有一般G腿項目，仍需單獨顯示
       if (glegSpicyItem && !hasGlegItem) {
         var spOnly = glegSpicyItem.actual || 0;
@@ -19434,6 +19963,7 @@ window.AR = (function() {
       var p = prodById(it.prod);
       var lbl  = p ? p.label : it.prod;
       var unit = p ? p.unit  : '';
+      if (it.prod === 'gleg_steak') { lbl = steakLabelFor(items); unit = '鍋'; }
       var planned = it.planned || 0;
       var actual  = it.actual  || 0;
       var diff    = actual - planned;
@@ -19959,21 +20489,28 @@ window.AR = (function() {
         var wdLabel = WD[wd];
         var glegSpicyItemExp = dayRec.items.find(function(it){ return it.prod === 'gleg_spicy'; });
         var hasGlegItemExp   = dayRec.items.some(function(it){ return it.prod === 'gleg'; });
+        var stkItemExp = dayRec.items.find(function(it){ return it.prod === 'gleg_steak'; });
+        var stkExp = stkItemExp ? (stkItemExp.actual || 0) : 0;
         dayRec.items.forEach(function(it) {
           if (it.prod === 'gleg_spicy') return; // 併入 gleg 那一列處理，不單獨輸出一列
           var p = PRODUCTS.find(function(pp) { return pp.id === it.prod; });
           var label   = p ? p.label : it.prod;
           var unit    = p ? p.unit  : '';
+          if (it.prod === 'gleg_steak') { label = steakLabelFor(dayRec.items); unit = '鍋'; }
           var planned = it.planned || 0;
           var actual  = it.actual  || 0;
           // G腿不顯示「原X改Y」備註，只匯出實際鍋數
           var remark  = (it.prod !== 'gleg' && planned !== actual) ? '原'+planned+'改'+actual : '';
+          var glegTotExp = actual; // G腿總鍋數（含G排）
+          if (it.prod === 'gleg' && stkExp > 0) {
+            actual = glegOnlyQty(glegTotExp, stkExp); // G腿欄位只匯出扣掉G排後的鍋數
+            if (actual <= 0) return;
+          }
           if (it.prod === 'gleg' && glegSpicyItemExp) {
             var spActualExp = glegSpicyItemExp.actual || 0;
             // 當天G腿全部都是辣的 → 這一列直接改成「辣G腿」，跟排程表一致
-            if (spActualExp > 0 && spActualExp === actual) {
+            if (spActualExp > 0 && spActualExp >= actual) {
               label  = '辣G腿';
-              actual = spActualExp;
               remark = '';
             } else if (spActualExp > 0) {
               // 部分辣、部分不辣 → 備註註明辣G腿數量
@@ -20042,7 +20579,7 @@ if (document.readyState !== 'loading') {
     if (!ref) return;
     var w = ref.offsetWidth;
     if (!w) return;
-    ['rmk_riceTop','rmk_redShred','rmk_riceMushr','rmk_riceSource'].forEach(function(id) {
+    ['rmk_riceTop','rmk_redShred','rmk_riceMushr','rmk_monkeyCooked','rmk_riceSource'].forEach(function(id) {
       var el = document.getElementById(id);
       if (el) { el.style.flex = '0 0 ' + w + 'px'; el.style.width = w + 'px'; }
     });
@@ -20491,6 +21028,7 @@ function debugFixNow() {
 <input type="hidden" id="inv_whiteMeat_deduct" value="0">
 <input type="hidden" id="inv_corner_deduct" value="0">
 <input type="hidden" id="inv_chestnut_deduct" value="0">
+<input type="hidden" id="inv_zBanfanExtra" value="0">
 
 <script>
 // ============================================================
@@ -21068,11 +21606,12 @@ function debugFixNow() {
     ['home_inv_riceTop', 'nw_inv_riceTop'],
     ['home_inv_redShred', 'nw_inv_redShred'],
     ['home_inv_riceMushr', 'nw_inv_riceMushr'],
+    ['home_inv_monkeyCooked', 'nw_inv_monkeyCooked'],
     ['home_inv_riceSource', 'nw_inv_riceSource'],
     ['home_inv_riceSourceExtra', 'nw_inv_riceSourceExtra']
   ];
-  var HOME_OILY_RICE_SRC_IDS = ['inv_riceTop', 'inv_redShred', 'inv_riceMushr', 'inv_riceSource', 'inv_riceSourceExtra'];
-  var HOME_OILY_RICE_NW_IDS = ['nw_inv_riceTop', 'nw_inv_redShred', 'nw_inv_riceMushr', 'nw_inv_riceSource', 'nw_inv_riceSourceExtra'];
+  var HOME_OILY_RICE_SRC_IDS = ['inv_riceTop', 'inv_redShred', 'inv_riceMushr', 'inv_monkeyCooked', 'inv_riceSource', 'inv_riceSourceExtra'];
+  var HOME_OILY_RICE_NW_IDS = ['nw_inv_riceTop', 'nw_inv_redShred', 'nw_inv_riceMushr', 'nw_inv_monkeyCooked', 'nw_inv_riceSource', 'nw_inv_riceSourceExtra'];
 
   var HOME_ZONGZI_PAIRS = [
     ['home_inv_gLegFill', 'nw_inv_gLegFill'],
@@ -21080,12 +21619,13 @@ function debugFixNow() {
     ['home_inv_redMeat', 'nw_inv_redMeat'],
     ['home_inv_whiteMeat', 'nw_inv_whiteMeat'],
     ['home_inv_corner', 'nw_inv_corner'],
-    ['home_inv_chestnut', 'nw_inv_chestnut']
+    ['home_inv_chestnut', 'nw_inv_chestnut'],
+    ['home_inv_zBanfanExtra', 'nw_inv_zBanfanExtra']
   ];
-  var HOME_ZONGZI_SRC_IDS = ['inv_gLegFill', 'inv_mushroom', 'inv_redMeat', 'inv_whiteMeat', 'inv_corner', 'inv_chestnut'];
-  var HOME_ZONGZI_NW_IDS = ['nw_inv_gLegFill', 'nw_inv_mushroom', 'nw_inv_redMeat', 'nw_inv_whiteMeat', 'nw_inv_corner', 'nw_inv_chestnut'];
+  var HOME_ZONGZI_SRC_IDS = ['inv_gLegFill', 'inv_mushroom', 'inv_redMeat', 'inv_whiteMeat', 'inv_corner', 'inv_chestnut', 'inv_zBanfanExtra'];
+  var HOME_ZONGZI_NW_IDS = ['nw_inv_gLegFill', 'nw_inv_mushroom', 'nw_inv_redMeat', 'nw_inv_whiteMeat', 'nw_inv_corner', 'nw_inv_chestnut', 'nw_inv_zBanfanExtra'];
 
-  // ── 碎肉：下週有做水餃 → 下週使用後預估剩餘量 +56 斤 ──
+  // ── 碎肉：下週有做水餃 → 下週使用後預估剩餘量 +50 斤 ──
   window.nwHasDumplings = function() {
     return ['nw_q_dumplings_xc'].some(function(id) {
       var el = document.getElementById(id);
@@ -21101,7 +21641,34 @@ function debugFixNow() {
   ];
   window._homeRecalcRaw = null;
   window._homeEstBusy = false;
+  // 餛飩料「這禮拜共」＝本週（週一～週日）排程中「餛飩」的總包數
+  window.homeUpdateWontonWeekTotal = function() {
+    var tEl = document.getElementById('home_wonton_week_total');
+    if (!tEl) return;
+    var data = {};
+    try { data = JSON.parse(localStorage.getItem('schedule_v2') || '{}'); } catch(e) {}
+    var now = new Date(), wd = now.getDay(), off = (wd === 0) ? 6 : wd - 1, total = 0, days = [];
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - off + i);
+      var dk = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      var rec = data[dk];
+      if (!rec || !rec.items) continue;
+      rec.items.forEach(function(it) {
+        var q = parseFloat(it.qty) || 0;
+        if (it.prod === 'wonton' && q > 0) { total += q; days.push((d.getMonth() + 1) + '/' + d.getDate() + ' ' + q); }
+      });
+    }
+    tEl.textContent = total;
+    var n = document.getElementById('home_wonton_week_total_note');
+    if (n) n.textContent = days.length ? ('本週排程餛飩：' + days.join('、') + '（包）') : '本週排程沒有餛飩';
+  };
+  setTimeout(function() {
+    var m = document.getElementById('modal-stock-input');
+    if (m) { m.addEventListener('input', function(){ setTimeout(window.homeUpdateWontonWeekTotal, 50); }); m.addEventListener('change', function(){ setTimeout(window.homeUpdateWontonWeekTotal, 50); }); }
+    window.homeUpdateWontonWeekTotal();
+  }, 800);
   function _homeMirrorEst() {
+    try { window.homeUpdateWontonWeekTotal(); } catch(e) {}
     HOME_EST_PAIRS.forEach(function(p) {
       var d = document.getElementById(p[0]), o = document.getElementById(p[1]);
       if (!d || !o) return;
@@ -21179,12 +21746,12 @@ function debugFixNow() {
     try { localStorage.setItem('mince_dumpling_bonus', on ? '1' : '0'); } catch(e) {}
     var cb = document.getElementById('home_mince_dumpling_bonus');
     if (cb) cb.checked = !!on;
-    // 先即時調整視窗內碎肉預計剩（勾選 -56、取消 +56），再由完整重算校正為精確值
+    // 先即時調整視窗內碎肉預計剩（勾選 -50、取消 +50），再由完整重算校正為精確值
     try {
       var _d = document.getElementById('home_est_mince');
       var _wasOn = window._homeBonusShown === true;
       if (_d && !isNaN(parseFloat(_d.textContent)) && _wasOn !== !!on) {
-        _d.textContent = Math.round((parseFloat(_d.textContent) + (on ? -56 : 56)) * 10) / 10;
+        _d.textContent = Math.round((parseFloat(_d.textContent) + (on ? -50 : 50)) * 10) / 10;
       }
       window._homeBonusShown = !!on;
     } catch(e) {}
@@ -21632,6 +22199,11 @@ function debugFixNow() {
 
   // ── 選單項目 ──
   document.getElementById('fab-item-home').addEventListener('click', goHome);
+  document.getElementById('fab-item-nwinput').addEventListener('click', function () {
+    closeMenu();
+    if (typeof window.showTab === 'function') window.showTab('nw-input');
+    try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { window.scrollTo(0, 0); }
+  });
   document.getElementById('fab-item-top').addEventListener('click', function () {
     if (this.disabled) return;
     closeMenu();
